@@ -8,6 +8,8 @@
     "skipLibCheck": true,
     "noEmit": true,
     "types": ["node"],
+    "jsx": "preserve",
+    "jsxImportSource": "@opentui/solid",
     "paths": {
       "~/*": ["./src/*"],
       "~~/*": ["./*"]

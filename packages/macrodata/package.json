@@ -41,6 +41,11 @@
   ],
   "type": "module",
   "main": "./dist/opencode/index.js",
+  "exports": {
+    ".": "./dist/opencode/index.js",
+    "./tui": "./opencode/tui.tsx",
+    "./package.json": "./package.json"
+  },
   "publishConfig": {
     "access": "public"
   },
