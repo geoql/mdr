@@ -46,6 +46,10 @@ Add the plugin to **`~/.config/opencode/opencode.json`**:
 
 Launch OpenCode and ask it to set up Macrodata.
 
+On OpenCode 2, mdr also adds a terminal UI: a Memory block in the sidebar, a footer badge with the context mdr added, a `/mdr` dashboard and `/mdr-search`. See [Terminal UI](packages/macrodata/README.md#terminal-ui-opencode-2).
+
+![mdr in the OpenCode 2 sidebar](packages/macrodata/docs/tui-sidebar-dark.png)
+
 ### Claude Code
 
 ```bash

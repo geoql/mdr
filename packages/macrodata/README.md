@@ -54,6 +54,32 @@ One package serves both OpenCode generations. Add it to **`~/.config/opencode/op
 
 Launch OpenCode and ask it to set up Macrodata.
 
+#### Terminal UI (OpenCode 2)
+
+On OpenCode 2 the same `plugins` entry also loads a TUI part, `geoql.mdr:tui`. It shows what mdr does on every prompt:
+
+- **Sidebar → Memory**: daemon status and heartbeat, how much context mdr added to this session (bytes and ≈ tokens), deltas delivered, the next scheduled job, index size and the embedding model.
+- **Footer badge**: `mdr ● ≈48.7k`. The dot is green when healthy, amber when one part is degraded, red when the daemon is down or the server is unreachable.
+- **`/mdr`**: a live dashboard panel with the daemon, this session, memory totals and every schedule. `f` toggles fullscreen, `esc` closes it.
+- **`/mdr-search <query>`**: search memory and past conversations from the prompt.
+
+![mdr sidebar and footer badge in the OpenCode 2 TUI, dark theme](https://raw.githubusercontent.com/geoql/mdr/main/packages/macrodata/docs/tui-sidebar-dark.png)
+![mdr memory dashboard opened with /mdr, dark theme](https://raw.githubusercontent.com/geoql/mdr/main/packages/macrodata/docs/tui-dashboard-dark.png)
+
+<details>
+<summary>Light theme</summary>
+
+![mdr sidebar, light theme](https://raw.githubusercontent.com/geoql/mdr/main/packages/macrodata/docs/tui-sidebar-light.png)
+![mdr memory dashboard, light theme](https://raw.githubusercontent.com/geoql/mdr/main/packages/macrodata/docs/tui-dashboard-light.png)
+
+</details>
+
+The numbers come from the server part over the plugin RPC channel, so they also work against a remote OpenCode server. "Added" counts the frozen memory block once plus every delta, and persists per session across restarts. Token counts are estimates (bytes ÷ 4). To turn the TUI off, disable its part in `~/.config/opencode/cli.json`:
+
+```json
+{ "plugins": ["*", "-geoql.mdr:tui"] }
+```
+
 On OpenCode 2 the bundled skills register through the host (`ctx.skill.transform`) instead of being copied into `~/.config/opencode/skills/`. Conversation indexing reads both store generations — OpenCode 1 `session`/`message`/`part` and OpenCode 2 `session_v2`/`session_message` — from the store named by `OPENCODE_DB` (default `~/.local/share/opencode/opencode.db`).
 
 ### Claude Code
