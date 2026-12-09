@@ -58,6 +58,13 @@ Forked from upstream at commit
 
 <!-- fork marker — everything below is the upstream ascorbic/macrodata changelog -->
 
+## [1.2.0](https://github.com/geoql/mdr/compare/v1.1.2...v1.2.0) (2026-12-09)
+
+
+### Features
+
+* **opencode:** add an OpenCode 2 TUI with a memory sidebar, badge, dashboard and search ([#193](https://github.com/geoql/mdr/issues/193)) ([e3d7dd4](https://github.com/geoql/mdr/commit/e3d7dd40d2d50167b61fbfd54e211fa6539170aa))
+
 ## [1.1.2](https://github.com/geoql/mdr/compare/v1.1.1...v1.1.2) (2026-12-02)
 
 
