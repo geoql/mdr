@@ -66,10 +66,10 @@ catalogs:
     '@modelcontextprotocol/sdk': ^1.32.2
     '@opencode-ai/plugin': ^1.19.6
     '@opencode-ai/sdk': ^1.19.6
-    '@opencode/plugin': 2.5.0
+    '@opencode/plugin': 2.5.1
     # TUI part peers. @opencode/theme is pinned to the exact @opencode/plugin
     # version (its own peer). solid-js stays on 1.x: @opentui/solid peers ^1.9.12.
-    '@opencode/theme': 2.5.0
+    '@opencode/theme': 2.5.1
     '@opentui/core': 0.9.17
     '@opentui/solid': 0.9.17
     solid-js: ^1.9.12
@@ -112,13 +112,7 @@ minimumReleaseAgeExclude:
   - '@opencode-ai/*'
   - vue-tsc
   - '@unhead/*'
-  - '@opencode/ai@2.5.0'
-  - '@opencode/client@2.5.0'
-  - '@opencode/plugin@2.5.0'
-  - '@opencode/protocol@2.5.0'
-  - '@opencode/schema@2.5.0'
-  - '@opencode/theme@2.5.0'
-  - '@opencode/util@2.5.0'
+  - '@opencode/*'
 
 # pnpm 12 asks before installing agent skills that dependencies ship.
 # @nuxtjs/robots ships a vendor SKILL.md; this repo keeps its own skills only.
