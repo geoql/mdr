@@ -45,6 +45,8 @@ export const StatsOutput = z.object({
 
 export const SessionOutput = z.object({
   contextBytes: z.number(),
+  memoryBytes: z.number(),
+  deltaBytes: z.number(),
   deltasDelivered: z.number(),
   compactions: z.number(),
   injections: z.array(z.object({ at: z.number(), kind: Kind, bytes: z.number() })),

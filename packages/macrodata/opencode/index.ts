@@ -326,7 +326,9 @@ async function setup(ctx: Context): Promise<() => void> {
     const injection = { at: Date.now(), kind, bytes: Buffer.byteLength(text) };
     void metrics
       .record(sessionID, injection)
-      .then(() => rpc.events.emit('injected', { sessionID, ...injection }))
+      .then((updated) =>
+        updated ? rpc.events.emit('injected', { sessionID, ...injection }) : undefined,
+      )
       .catch((err: unknown) => logger.error(`Injection metrics error: ${String(err)}`));
   };
 

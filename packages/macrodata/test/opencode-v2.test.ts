@@ -385,6 +385,20 @@ describe('mdr rpc and injection metrics', () => {
     expect(stored.get('session/ses_ctx')).toMatchObject({ contextBytes: bytes });
   });
 
+  test('a later model step re-sending the frozen block records and emits nothing', async () => {
+    const { ctx, hooks, stored, emit } = makeV2Ctx();
+    await plugin.setup(ctx as never);
+
+    await hooks.get('context')!({ sessionID: 'ses_step', system: [] } as never);
+    await vi.waitFor(() => expect(emit).toHaveBeenCalledTimes(1));
+    await hooks.get('context')!({ sessionID: 'ses_step', system: [] } as never);
+    await vi.waitFor(() => expect(ctx.storage.get).toHaveBeenCalledTimes(2));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    expect(emit).toHaveBeenCalledTimes(1);
+    expect(stored.get('session/ses_step')).toMatchObject({ injections: [{ kind: 'context' }] });
+  });
+
   test('prompt hook records a delta only when a reminder was sent', async () => {
     const { ctx, hooks, stored, emit } = makeV2Ctx();
     await plugin.setup(ctx as never);
