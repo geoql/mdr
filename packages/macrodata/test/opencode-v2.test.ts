@@ -46,12 +46,30 @@ type SyntheticInput = {
   resume?: boolean;
 };
 
+type Handlers = Record<string, (input: unknown, context: unknown) => Promise<unknown>>;
+
 function makeV2Ctx(overrides: { models?: unknown[] } = {}) {
   const hooks = new Map<string, Hook>();
   const tools: ToolInfo[] = [];
   const skills: SkillInfo[] = [];
   const registration = { dispose: async () => {} };
+  const stored = new Map<string, unknown>();
+  const emit = vi.fn(async (_name: string, _data: unknown) => {});
+  const rpc: { id?: string; handlers?: Handlers } = {};
   const ctx = {
+    rpc: {
+      register: vi.fn(async (definition: { id: string }, handlers: Handlers) => {
+        rpc.id = definition.id;
+        rpc.handlers = handlers;
+        return { ...registration, events: { emit } };
+      }),
+    },
+    storage: {
+      get: vi.fn(async (key: string) => stored.get(key)),
+      set: vi.fn(async (key: string, value: unknown) => {
+        stored.set(key, value);
+      }),
+    },
     location: {
       directory: '/tmp/proj',
       project: { id: 'prj', directory: '/tmp/proj', canonical: '/tmp/proj' },
@@ -79,7 +97,7 @@ function makeV2Ctx(overrides: { models?: unknown[] } = {}) {
       list: vi.fn(async () => ({ data: overrides.models ?? [] })),
     },
   };
-  return { ctx, hooks, tools, skills };
+  return { ctx, hooks, tools, skills, stored, emit, rpc };
 }
 
 let stateRoot: string;
@@ -327,6 +345,145 @@ describe('compaction hook', () => {
       },
     };
     await expect(hooks.get('compaction')!(event as never)).resolves.toBeUndefined();
+  });
+});
+
+describe('mdr rpc and injection metrics', () => {
+  const rpcContext = {
+    signal: new AbortController().signal,
+    error: (type: string, message: string, data: unknown) => ({ type, message, data }),
+  };
+
+  test('registers the mdr rpc', async () => {
+    const { ctx, rpc } = makeV2Ctx();
+    await plugin.setup(ctx as never);
+    expect(rpc.id).toBe('mdr');
+    expect(Object.keys(rpc.handlers ?? {}).sort()).toEqual([
+      'health',
+      'search',
+      'session',
+      'stats',
+    ]);
+  });
+
+  test('context hook records a context injection and emits injected', async () => {
+    const { ctx, hooks, stored, emit } = makeV2Ctx();
+    await plugin.setup(ctx as never);
+    const event = { sessionID: 'ses_ctx', system: [] as TextPart[] };
+
+    await hooks.get('context')!(event as never);
+
+    const bytes = Buffer.byteLength(event.system[0].text);
+    await vi.waitFor(() =>
+      expect(emit).toHaveBeenCalledWith('injected', {
+        sessionID: 'ses_ctx',
+        kind: 'context',
+        bytes,
+        at: expect.any(Number),
+      }),
+    );
+    expect(stored.get('session/ses_ctx')).toMatchObject({ contextBytes: bytes });
+  });
+
+  test('prompt hook records a delta only when a reminder was sent', async () => {
+    const { ctx, hooks, stored, emit } = makeV2Ctx();
+    await plugin.setup(ctx as never);
+
+    await hooks.get('prompt')!({ sessionID: 'ses_p', prompt: { text: 'a' } } as never);
+    expect(emit).not.toHaveBeenCalled();
+
+    writeFileSync(join(stateRoot, '.pending-context'), 'delta line');
+    await hooks.get('prompt')!({ sessionID: 'ses_p', prompt: { text: 'b' } } as never);
+
+    const text = '<system-reminder>\ndelta line\n</system-reminder>';
+    await vi.waitFor(() =>
+      expect(stored.get('session/ses_p')).toMatchObject({
+        deltasDelivered: 1,
+        contextBytes: Buffer.byteLength(text),
+      }),
+    );
+  });
+
+  test('compaction hook records a compaction', async () => {
+    seedIdentity();
+    const { ctx, hooks, stored } = makeV2Ctx();
+    await plugin.setup(ctx as never);
+    await hooks.get('compaction')!({ sessionID: 'ses_c', system: [] } as never);
+    await vi.waitFor(() =>
+      expect(stored.get('session/ses_c')).toMatchObject({ compactions: 1, contextBytes: 0 }),
+    );
+  });
+
+  test('injection survives storage failure', async () => {
+    const { ctx, hooks, emit } = makeV2Ctx();
+    ctx.storage.set.mockRejectedValue(new Error('disk full'));
+    await plugin.setup(ctx as never);
+    const event = { sessionID: 'ses_fail', system: [] as TextPart[] };
+
+    await hooks.get('context')!(event as never);
+
+    expect(event.system).toHaveLength(1);
+    await vi.waitFor(() => expect(ctx.storage.set).toHaveBeenCalled());
+    expect(emit).not.toHaveBeenCalled();
+  });
+
+  test('stats reports a configured remote embedding model', async () => {
+    const { resetEmbeddingConfigCache } = await import('../src/embeddings');
+    const configPath = join(stateRoot, 'remote-config.json');
+    writeFileSync(
+      configPath,
+      JSON.stringify({
+        embedding: { provider: 'openai-compatible', endpoint: 'http://x/v1', model: 'remote-e5' },
+      }),
+    );
+    process.env.MACRODATA_CONFIG_PATH = configPath;
+    resetEmbeddingConfigCache();
+    try {
+      const { ctx, rpc } = makeV2Ctx();
+      await plugin.setup(ctx as never);
+      expect(await rpc.handlers!.stats({}, rpcContext)).toMatchObject({
+        index: { model: 'remote-e5', remote: true },
+      });
+    } finally {
+      delete process.env.MACRODATA_CONFIG_PATH;
+      resetEmbeddingConfigCache();
+    }
+  });
+
+  test('handlers read daemon health, stats, session metrics and search', async () => {
+    writeFileSync(join(stateRoot, '.daemon.pid'), String(process.pid));
+    writeFileSync(join(stateRoot, '.daemon.heartbeat'), String(Date.now()));
+    const { ctx, rpc, hooks } = makeV2Ctx();
+    await plugin.setup(ctx as never);
+    const h = rpc.handlers!;
+
+    expect(await h.health({}, rpcContext)).toMatchObject({
+      daemon: { alive: true, pid: process.pid },
+      schedules: [],
+    });
+    expect(await h.stats({}, rpcContext)).toEqual({
+      index: {
+        memoryItems: 0,
+        conversationExchanges: 0,
+        model: 'all-MiniLM-L6-v2',
+        remote: false,
+      },
+      journalToday: 0,
+    });
+
+    await hooks.get('context')!({ sessionID: 'ses_h', system: [] } as never);
+    await vi.waitFor(async () =>
+      expect(await h.session({ sessionID: 'ses_h' }, rpcContext)).toMatchObject({
+        injections: [{ kind: 'context' }],
+      }),
+    );
+
+    expect(await h.search({ query: 'nothing', scope: 'memory' }, rpcContext)).toEqual({
+      results: [],
+    });
+    expect(await h.search({ query: 'nothing', scope: 'conversations' }, rpcContext)).toEqual({
+      results: [],
+    });
   });
 });
 

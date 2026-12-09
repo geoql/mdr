@@ -32,6 +32,15 @@ import {
 } from './context.js';
 import { logger } from './logger.js';
 import { bridgeTool, loadBundledSkills, providersFromModels } from './v2.js';
+import { createMetricsStore, type InjectionKind } from './metrics.js';
+import { Mdr } from './rpc.js';
+import { createHandlers } from './rpc-handlers.js';
+import { createStatsReader, readHealth } from './status.js';
+import { getMemoryIndexStats, searchMemory } from './search.js';
+import { getConversationIndexStats, searchConversations } from './conversations.js';
+import { getRemoteEmbeddingConfig } from '../src/embeddings.js';
+
+const LOCAL_EMBEDDING_MODEL = 'all-MiniLM-L6-v2';
 
 /**
  * Check if a process with given PID is running
@@ -284,6 +293,43 @@ async function setup(ctx: Context): Promise<() => void> {
     },
   };
 
+  // Per-session injection metrics and the `mdr` RPC the TUI part reads.
+  const metrics = createMetricsStore({
+    get: (key) => ctx.storage.get(key),
+    set: (key, value) => ctx.storage.set(key, value),
+  });
+  const readStats = createStatsReader({
+    memoryCount: async () => (await getMemoryIndexStats()).itemCount,
+    conversationCount: async () => (await getConversationIndexStats()).exchangeCount,
+    journalDir: () => join(getStateRoot(), 'journal'),
+    now: () => Date.now(),
+    embedding: () => {
+      const remote = getRemoteEmbeddingConfig();
+      return remote
+        ? { model: remote.model, remote: true }
+        : { model: LOCAL_EMBEDDING_MODEL, remote: false };
+    },
+  });
+  const rpc = await ctx.rpc.register(
+    Mdr,
+    createHandlers({
+      health: () => readHealth(getStateRoot(), Date.now()),
+      stats: readStats,
+      session: (sessionID) => metrics.load(sessionID),
+      searchMemory: (query, limit) => searchMemory(query, { limit }),
+      searchConversations: (query, limit) => searchConversations(query, { limit }),
+    }),
+  );
+
+  // Fire-and-forget: metrics must never delay or block an injection.
+  const track = (sessionID: string, kind: InjectionKind, text: string) => {
+    const injection = { at: Date.now(), kind, bytes: Buffer.byteLength(text) };
+    void metrics
+      .record(sessionID, injection)
+      .then(() => rpc.events.emit('injected', { sessionID, ...injection }))
+      .catch((err: unknown) => logger.error(`Injection metrics error: ${String(err)}`));
+  };
+
   // Inject memory context into the system prompt, frozen per session so the
   // provider's prompt cache stays valid across turns
   await ctx.session.hook('context', async (event) => {
@@ -293,6 +339,7 @@ async function setup(ctx: Context): Promise<() => void> {
          returns a string (onboarding or full context), never null. */
       if (memoryContext) {
         event.system.push({ type: 'text', text: memoryContext });
+        track(event.sessionID, 'context', memoryContext);
       }
     } catch (err) {
       logger.error(`System context injection error: ${String(err)}`);
@@ -321,13 +368,15 @@ async function setup(ctx: Context): Promise<() => void> {
       }
 
       if (updates.length > 0) {
+        const text = `<system-reminder>\n${updates.join('\n\n')}\n</system-reminder>`;
         await ctx.session.synthetic({
           sessionID: event.sessionID,
-          text: `<system-reminder>\n${updates.join('\n\n')}\n</system-reminder>`,
+          text,
           description: 'Memory context updated',
           delivery: 'steer',
           resume: false,
         });
+        track(event.sessionID, 'delta', text);
       }
     } catch (err) {
       logger.error(`Context update injection error: ${String(err)}`);
@@ -341,6 +390,7 @@ async function setup(ctx: Context): Promise<() => void> {
 
       if (memoryContext) {
         event.system.push({ type: 'text', text: memoryContext });
+        track(event.sessionID, 'compaction', memoryContext);
       }
     } catch (err) {
       logger.error(`Compaction hook error: ${String(err)}`);

@@ -8,18 +8,20 @@
 
 export type InjectionKind = 'context' | 'delta' | 'compaction';
 
-export interface Injection {
+// Type aliases, not interfaces: the host's storage takes JSON values, and only
+// aliases are assignable to its index-signature `Json` type.
+export type Injection = {
   at: number;
   kind: InjectionKind;
   bytes: number;
-}
+};
 
-export interface SessionMetrics {
+export type SessionMetrics = {
   contextBytes: number;
   deltasDelivered: number;
   compactions: number;
   injections: Injection[];
-}
+};
 
 export const MAX_INJECTIONS = 60;
 
