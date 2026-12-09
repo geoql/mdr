@@ -30,7 +30,7 @@ The **data directory (`~/.config/macrodata/`), the MCP server id (`macrodata`), 
 ## Requirements
 
 - macOS or Linux (WSL on Windows is untested).
-- [Node.js](https://nodejs.org/) `>=26.14.0`.
+- [Node.js](https://nodejs.org/) `>=26.15.0`.
 
 ## Installation
 
@@ -45,6 +45,10 @@ Add the plugin to **`~/.config/opencode/opencode.json`**:
 ```
 
 Launch OpenCode and ask it to set up Macrodata.
+
+On OpenCode 2, mdr also adds a terminal UI: a Memory block in the sidebar, a footer badge with the context mdr added, a `/mdr` dashboard and `/mdr-search`. See [Terminal UI](packages/macrodata/README.md#terminal-ui-opencode-2).
+
+![mdr in the OpenCode 2 sidebar](packages/macrodata/docs/tui-sidebar-dark.png)
 
 ### Claude Code
 
@@ -143,7 +147,7 @@ pnpm run build       # vite-plus (vp pack)
 pnpm run coverage    # vitest run --coverage (100% gate)
 ```
 
-Requires Node `>=26.14.0` and pnpm `12.25.1`.
+Requires Node `>=26.15.0` and pnpm `12.28.0`.
 
 ## Inspiration
 

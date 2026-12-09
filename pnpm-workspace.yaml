@@ -21,42 +21,42 @@ catalog:
   '@commitlint/config-conventional': ^21.3.0
   '@nuxt/eslint': ^1.17.0
   '@nuxt/eslint-config': ^1.17.0
-  '@nuxt/icon': ^2.6.4
-  '@nuxtjs/color-mode': ^4.1.0
+  '@nuxt/icon': ^2.6.5
+  '@nuxtjs/color-mode': ^4.2.0
   '@nuxtjs/plausible': ^5.0.0
   '@tailwindcss/vite': ^4.3.5
   '@types/node': ^26.6.11
   '@vueuse/core': ^15.1.0
   '@vueuse/nuxt': ^15.1.0
   # vitest + @vitest/coverage-v8 are pinned EXACT to the vitest that
-  # vite-plus pins (vite-plus 1.8.0 → vitest 5.1.1), so the workspace
+  # vite-plus pins (vite-plus 1.10.0 → vitest 5.1.2), so the workspace
   # carries a single vitest copy. Bump them together with vite-plus.
-  '@vitest/coverage-v8': 5.1.1
+  '@vitest/coverage-v8': 5.1.2
   class-variance-authority: ^0.7.1
   clsx: ^2.1.1
   eslint: ^10.16.0
-  eslint-plugin-better-tailwindcss: ^4.11.0
-  eslint-plugin-oxlint: ^1.96.0
+  eslint-plugin-better-tailwindcss: ^4.12.0
+  eslint-plugin-oxlint: ^1.97.0
   husky: ^9.1.7
   is-ci: ^4.1.0
-  lint-staged: ^17.6.3
-  '@lucide/vue': ^1.86.0
-  motion-v: ^2.13.0
+  lint-staged: ^17.7.0
+  '@lucide/vue': ^1.89.0
+  motion-v: ^2.14.0
   nuxt: ^4.7.1
-  oxfmt: ^0.81.0
-  oxlint: ^1.96.0
+  oxfmt: ^0.82.0
+  oxlint: ^1.97.0
   oxlint-tsgolint: ^7.0.2009
   reka-ui: ^2.12.0
   shadcn-nuxt: ^2.9.0
-  tailwind-merge: ^3.7.2
+  tailwind-merge: ^3.7.3
   tailwindcss: ^4.3.5
   tw-animate-css: ^1.4.0
   typescript: ^7.0.2
-  vite-plus: ^1.8.0
-  vitest: 5.1.1
-  vue: ^3.5.46
-  vue-tsc: ^3.3.14
-  wrangler: ^4.170.0
+  vite-plus: ^1.10.0
+  vitest: 5.1.2
+  vue: ^3.5.47
+  vue-tsc: ^3.4.1
+  wrangler: ^4.172.1
 
 catalogs:
   # @geoql/mdr runtime deps — referenced via `catalog:package:macrodata`.
@@ -66,15 +66,21 @@ catalogs:
     '@modelcontextprotocol/sdk': ^1.32.2
     '@opencode-ai/plugin': ^1.19.6
     '@opencode-ai/sdk': ^1.19.6
-    '@opencode/plugin': 2.4.3
+    '@opencode/plugin': 2.5.1
+    # TUI part peers. @opencode/theme is pinned to the exact @opencode/plugin
+    # version (its own peer). solid-js stays on 1.x: @opentui/solid peers ^1.9.12.
+    '@opencode/theme': 2.5.1
+    '@opentui/core': 0.9.17
+    '@opentui/solid': 0.9.17
+    solid-js: ^1.9.12
     chokidar: ^6.0.0
-    croner: ^11.0.1
+    croner: ^11.1.0
     vectra: ^0.15.0
     zod: ^4.6.7
 
   # Marketing app-only deps — referenced via `catalog:app:marketing`.
   app:marketing:
-    '@iconify-json/lucide': ^1.2.162
+    '@iconify-json/lucide': ^1.2.165
     '@nuxtjs/robots': ^7.1.0
     # vue-tsc (Volar) and typescript-eslint cannot run on TS 7.0: it has no
     # programmatic API until 7.1 (typescript-eslint peer: >=4.8.4 <6.1.0).
@@ -106,6 +112,7 @@ minimumReleaseAgeExclude:
   - '@opencode-ai/*'
   - vue-tsc
   - '@unhead/*'
+  - '@opencode/*'
 
 # pnpm 12 asks before installing agent skills that dependencies ship.
 # @nuxtjs/robots ships a vendor SKILL.md; this repo keeps its own skills only.
