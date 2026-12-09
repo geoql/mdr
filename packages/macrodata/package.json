@@ -69,14 +69,38 @@
     "zod": "catalog:package:macrodata"
   },
   "devDependencies": {
+    "@opencode/theme": "catalog:package:macrodata",
+    "@opentui/core": "catalog:package:macrodata",
+    "@opentui/solid": "catalog:package:macrodata",
     "@types/node": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
+    "solid-js": "catalog:package:macrodata",
     "vite-plus": "catalog:"
   },
+  "peerDependencies": {
+    "@opencode/theme": "2.5.0",
+    "@opentui/core": ">=0.8.0",
+    "@opentui/solid": ">=0.8.0",
+    "solid-js": ">=1.9.0"
+  },
+  "peerDependenciesMeta": {
+    "@opencode/theme": {
+      "optional": true
+    },
+    "@opentui/core": {
+      "optional": true
+    },
+    "@opentui/solid": {
+      "optional": true
+    },
+    "solid-js": {
+      "optional": true
+    }
+  },
   "engines": {
-    "node": ">=26.14.0"
+    "node": ">=26.15.0"
   },
   "opencode": {
     "type": "plugin",
