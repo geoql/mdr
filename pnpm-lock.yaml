@@ -330,8 +330,8 @@ catalogs:
       specifier: ^11.1.0
       version: 11.1.0
     solid-js:
-      specifier: ^1.9.12
-      version: 1.9.20
+      specifier: ^2.0.5
+      version: 2.0.5
     vectra:
       specifier: ^0.15.0
       version: 0.15.0
@@ -466,13 +466,13 @@ importers:
         version: 1.32.2(supports-color@10.2.2)(zod@4.6.7)
       '@opencode-ai/plugin':
         specifier: catalog:package:macrodata
-        version: 1.19.6(@opentui/core@0.9.17(typescript@5.9.3)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.17(solid-js@1.9.20)(supports-color@10.2.2)(typescript@5.9.3)(web-tree-sitter@0.25.10))
+        version: 1.19.6(@opentui/core@0.9.17(typescript@5.9.3)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.17(solid-js@2.0.5)(supports-color@10.2.2)(typescript@5.9.3)(web-tree-sitter@0.25.10))
       '@opencode-ai/sdk':
         specifier: catalog:package:macrodata
         version: 1.19.6
       '@opencode/plugin':
         specifier: catalog:package:macrodata
-        version: 2.5.1(@opencode/theme@2.5.1(typescript@5.9.3)(web-tree-sitter@0.25.10))(@opentui/core@0.9.17(typescript@5.9.3)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.17(solid-js@1.9.20)(supports-color@10.2.2)(typescript@5.9.3)(web-tree-sitter@0.25.10))(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.11)(@volar/typescript@2.4.33(typescript@5.9.3))(@vue/language-core@3.4.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(typescript@5.9.3)(vue-tsc@3.4.1(typescript@5.9.3))(yaml@2.9.1))(redis@6.4.0)(solid-js@1.9.20)(supports-color@10.2.2)
+        version: 2.5.1(@opencode/theme@2.5.1(typescript@5.9.3)(web-tree-sitter@0.25.10))(@opentui/core@0.9.17(typescript@5.9.3)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.17(solid-js@2.0.5)(supports-color@10.2.2)(typescript@5.9.3)(web-tree-sitter@0.25.10))(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.11)(@volar/typescript@2.4.33(typescript@5.9.3))(@vue/language-core@3.4.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(typescript@5.9.3)(vue-tsc@3.4.1(typescript@5.9.3))(yaml@2.9.1))(redis@6.4.0)(solid-js@2.0.5)(supports-color@10.2.2)
       chokidar:
         specifier: catalog:package:macrodata
         version: 6.0.0
@@ -494,7 +494,7 @@ importers:
         version: 0.9.17(typescript@5.9.3)(web-tree-sitter@0.25.10)
       '@opentui/solid':
         specifier: catalog:package:macrodata
-        version: 0.9.17(solid-js@1.9.20)(supports-color@10.2.2)(typescript@5.9.3)(web-tree-sitter@0.25.10)
+        version: 0.9.17(solid-js@2.0.5)(supports-color@10.2.2)(typescript@5.9.3)(web-tree-sitter@0.25.10)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -509,7 +509,7 @@ importers:
         version: 7.0.2009
       solid-js:
         specifier: catalog:package:macrodata
-        version: 1.9.20
+        version: 2.0.5
       vite-plus:
         specifier: 'catalog:'
         version: 1.10.0(@types/node@26.6.11)(@vitest/browser-preview@5.1.2)(@vitest/browser@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.11)(@volar/typescript@2.4.33(typescript@5.9.3))(@vue/language-core@3.4.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(typescript@5.9.3)(vue-tsc@3.4.1(typescript@5.9.3))(yaml@2.9.1))(@volar/typescript@2.4.33(typescript@5.9.3))(@vue/language-core@3.4.1)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2009)(terser@5.51.4)(typescript@5.9.3)(vitest@5.1.2)(vue-tsc@3.4.1(typescript@5.9.3))(yaml@2.9.1)
@@ -3146,6 +3146,10 @@ packages:
   '@smithy/util-utf8@4.2.2':
     resolution: {integrity: sha512-75MeYpjdWRe8M5E3AW0O4Cx3UadweS+cwdXjwYGBW5h/gxxnbeZ877sLPX/ZJA9GVTlL/qG0dXP29JWFCD1Ayw==}
     engines: {node: '>=18.0.0'}
+
+  '@solidjs/signals@2.0.5':
+    resolution: {integrity: sha512-oiqlo1pQYs6YjXqmdHv7Iw8K8LPUeez0JHrLCViZg7JfPGyF+0yTjPLoI9tsW6GIla6dPwFuVX+1ChSWpuGugQ==}
+    engines: {node: '>=22.12.0'}
 
   '@speed-highlight/core@1.2.24':
     resolution: {integrity: sha512-qeW2e1l78afw8VhRPfPQ1Gjj+KU5XFQ/OFV5ti6eTa9bruO7mJyZtA4vw0ofqmA3tKCkROE9xLk3VZoeRc98nw==}
@@ -6672,15 +6676,11 @@ packages:
     resolution: {integrity: sha512-FqlEuoTq/zRmA4Lg6aOqyH3lCHbUtCB0bmHCeFniX2GBdDqMJM3FwdvEhlE5Pim1dlt2FfBdVPmUNNiGhhKqpw==}
     engines: {node: '>=20.0.0'}
 
-  seroval-plugins@1.6.12:
-    resolution: {integrity: sha512-+reiwp/lYxiyctSrdvX7OQ1YLrcbWYgBiZrhSFL+V43b0/DGRLNVSDyZINbQe+tWplPOI2fw2dPrdv6hcc09kQ==}
-    engines: {node: '>=10'}
+  seroval-plugins@1.8.1:
+    resolution: {integrity: sha512-4sKSORDRE0pGQdOzaJidLHCHfAR1vQy4LgUe88Q3osb5pF/vbrrTnkSh6cJtjsoAFB6du+OeGzuiFiAz0hgGjg==}
+    engines: {node: '>=20'}
     peerDependencies:
-      seroval: ^1.0
-
-  seroval@1.6.12:
-    resolution: {integrity: sha512-CqbIVfk/7GL3ITwZI55lcPbpQbjHZ2DD5cUj4iH7E9YsCfHNJV1mx7yNp86Z84w5IpmkZZS/2s5vPOWmVWSdQg==}
-    engines: {node: '>=10'}
+      seroval: ^1.8.0
 
   seroval@1.8.3:
     resolution: {integrity: sha512-9rx30nsFFRbzDx6Vdky87kv0S2/IGXhWwd8qH6V2O2/cdbtBNChE0qemRW+lFAN4uOPOgMbAw5cSsW/L6o9wIw==}
@@ -6783,8 +6783,9 @@ packages:
     resolution: {integrity: sha512-2H/uQ7+SNP0hK16RorTak0mWrFoqo4AnAVGSUl2dT07obgWdWt9grml+VDl1LklgUOPWM4Abo0u86Cvp8vFjYw==}
     engines: {node: '>= 10.0.0', npm: '>= 3.0.0'}
 
-  solid-js@1.9.20:
-    resolution: {integrity: sha512-7zEbPxRU5/hHX8O/rYtQ34p/wq44w09gv0u4+myOW5Ode8unKhoG5FbcGlqRXKqqDuDW9yOJ1OXoHgUUl/1f3Q==}
+  solid-js@2.0.5:
+    resolution: {integrity: sha512-NCckQA6aM+SJQqRJr8Cnb6l7xqKrwW1srq6Ebz09LH7cOFlj8lUxY9UmrnMjjzlPW2Ylq+hyyp+0f2hHyfN8lA==}
+    engines: {node: '>=22.12.0'}
 
   source-map-js@1.3.0:
     resolution: {integrity: sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==}
@@ -9931,7 +9932,7 @@ snapshots:
       - unplugin
       - vue
 
-  '@opencode-ai/plugin@1.19.6(@opentui/core@0.9.17(typescript@5.9.3)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.17(solid-js@1.9.20)(supports-color@10.2.2)(typescript@5.9.3)(web-tree-sitter@0.25.10))':
+  '@opencode-ai/plugin@1.19.6(@opentui/core@0.9.17(typescript@5.9.3)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.17(solid-js@2.0.5)(supports-color@10.2.2)(typescript@5.9.3)(web-tree-sitter@0.25.10))':
     dependencies:
       '@ai-sdk/provider': 3.0.8
       '@opencode-ai/sdk': 1.19.6
@@ -9939,7 +9940,7 @@ snapshots:
       zod: 4.1.8
     optionalDependencies:
       '@opentui/core': 0.9.17(typescript@5.9.3)(web-tree-sitter@0.25.10)
-      '@opentui/solid': 0.9.17(solid-js@1.9.20)(supports-color@10.2.2)(typescript@5.9.3)(web-tree-sitter@0.25.10)
+      '@opentui/solid': 0.9.17(solid-js@2.0.5)(supports-color@10.2.2)(typescript@5.9.3)(web-tree-sitter@0.25.10)
 
   '@opencode-ai/sdk@1.19.6':
     dependencies:
@@ -9957,19 +9958,19 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@opencode/client@2.5.1(effect@4.1.0)(solid-js@1.9.20)':
+  '@opencode/client@2.5.1(effect@4.1.0)(solid-js@2.0.5)':
     dependencies:
       '@opencode/protocol': 2.5.1
       '@opencode/schema': 2.5.1
     optionalDependencies:
       effect: 4.1.0
-      solid-js: 1.9.20
+      solid-js: 2.0.5
 
-  '@opencode/plugin@2.5.1(@opencode/theme@2.5.1(typescript@5.9.3)(web-tree-sitter@0.25.10))(@opentui/core@0.9.17(typescript@5.9.3)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.17(solid-js@1.9.20)(supports-color@10.2.2)(typescript@5.9.3)(web-tree-sitter@0.25.10))(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.11)(@volar/typescript@2.4.33(typescript@5.9.3))(@vue/language-core@3.4.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(typescript@5.9.3)(vue-tsc@3.4.1(typescript@5.9.3))(yaml@2.9.1))(redis@6.4.0)(solid-js@1.9.20)(supports-color@10.2.2)':
+  '@opencode/plugin@2.5.1(@opencode/theme@2.5.1(typescript@5.9.3)(web-tree-sitter@0.25.10))(@opentui/core@0.9.17(typescript@5.9.3)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.17(solid-js@2.0.5)(supports-color@10.2.2)(typescript@5.9.3)(web-tree-sitter@0.25.10))(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.11)(@volar/typescript@2.4.33(typescript@5.9.3))(@vue/language-core@3.4.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(typescript@5.9.3)(vue-tsc@3.4.1(typescript@5.9.3))(yaml@2.9.1))(redis@6.4.0)(solid-js@2.0.5)(supports-color@10.2.2)':
     dependencies:
       '@ai-sdk/provider': 3.0.19
       '@opencode/ai': 2.5.1(supports-color@10.2.2)
-      '@opencode/client': 2.5.1(effect@4.1.0)(solid-js@1.9.20)
+      '@opencode/client': 2.5.1(effect@4.1.0)(solid-js@2.0.5)
       '@opencode/protocol': 2.5.1
       '@opencode/schema': 2.5.1
       '@opencode/util': 2.5.1(redis@6.4.0)(supports-color@10.2.2)
@@ -9977,8 +9978,8 @@ snapshots:
     optionalDependencies:
       '@opencode/theme': 2.5.1(typescript@5.9.3)(web-tree-sitter@0.25.10)
       '@opentui/core': 0.9.17(typescript@5.9.3)(web-tree-sitter@0.25.10)
-      '@opentui/solid': 0.9.17(solid-js@1.9.20)(supports-color@10.2.2)(typescript@5.9.3)(web-tree-sitter@0.25.10)
-      solid-js: 1.9.20
+      '@opentui/solid': 0.9.17(solid-js@2.0.5)(supports-color@10.2.2)(typescript@5.9.3)(web-tree-sitter@0.25.10)
+      solid-js: 2.0.5
       vite: '@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.11)(@volar/typescript@2.4.33(typescript@5.9.3))(@vue/language-core@3.4.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(typescript@5.9.3)(vue-tsc@3.4.1(typescript@5.9.3))(yaml@2.9.1)'
     transitivePeerDependencies:
       - bufferutil
@@ -10108,15 +10109,15 @@ snapshots:
     transitivePeerDependencies:
       - typescript
 
-  '@opentui/solid@0.9.17(solid-js@1.9.20)(supports-color@10.2.2)(typescript@5.9.3)(web-tree-sitter@0.25.10)':
+  '@opentui/solid@0.9.17(solid-js@2.0.5)(supports-color@10.2.2)(typescript@5.9.3)(web-tree-sitter@0.25.10)':
     dependencies:
       '@babel/core': 7.29.7(supports-color@10.2.2)
       '@babel/preset-typescript': 7.27.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2)
       '@opentui/core': 0.9.17(typescript@5.9.3)(web-tree-sitter@0.25.10)
-      babel-preset-solid: 1.9.16(@babel/core@7.29.7(supports-color@10.2.2))(solid-js@1.9.20)
+      babel-preset-solid: 1.9.16(@babel/core@7.29.7(supports-color@10.2.2))(solid-js@2.0.5)
       entities: 7.0.1
       s-js: 0.4.9
-      solid-js: 1.9.20
+      solid-js: 2.0.5
     transitivePeerDependencies:
       - supports-color
       - typescript
@@ -10686,6 +10687,8 @@ snapshots:
     dependencies:
       '@smithy/util-buffer-from': 4.5.2
       tslib: 2.9.1
+
+  '@solidjs/signals@2.0.5': {}
 
   '@speed-highlight/core@1.2.24': {}
 
@@ -11850,12 +11853,12 @@ snapshots:
       html-entities: 2.3.3
       parse5: 7.3.0
 
-  babel-preset-solid@1.9.16(@babel/core@7.29.7(supports-color@10.2.2))(solid-js@1.9.20):
+  babel-preset-solid@1.9.16(@babel/core@7.29.7(supports-color@10.2.2))(solid-js@2.0.5):
     dependencies:
       '@babel/core': 7.29.7(supports-color@10.2.2)
       babel-plugin-jsx-dom-expressions: 0.40.14(@babel/core@7.29.7(supports-color@10.2.2))
     optionalDependencies:
-      solid-js: 1.9.20
+      solid-js: 2.0.5
 
   balanced-match@4.0.4: {}
 
@@ -14822,11 +14825,9 @@ snapshots:
 
   serialize-javascript@7.1.4: {}
 
-  seroval-plugins@1.6.12(seroval@1.6.12):
+  seroval-plugins@1.8.1(seroval@1.8.3):
     dependencies:
-      seroval: 1.6.12
-
-  seroval@1.6.12: {}
+      seroval: 1.8.3
 
   seroval@1.8.3: {}
 
@@ -14999,11 +15000,11 @@ snapshots:
       ip-address: 10.7.7
       smart-buffer: 4.2.0
 
-  solid-js@1.9.20:
+  solid-js@2.0.5:
     dependencies:
-      csstype: 3.2.4
-      seroval: 1.6.12
-      seroval-plugins: 1.6.12(seroval@1.6.12)
+      '@solidjs/signals': 2.0.5
+      seroval: 1.8.3
+      seroval-plugins: 1.8.1(seroval@1.8.3)
 
   source-map-js@1.3.0: {}
 
