@@ -58,6 +58,14 @@ Forked from upstream at commit
 
 <!-- fork marker — everything below is the upstream ascorbic/macrodata changelog -->
 
+## [1.2.1](https://github.com/geoql/mdr/compare/v1.2.0...v1.2.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **deps:** require node &gt;=26 rather than &gt;=26.15.0 ([#197](https://github.com/geoql/mdr/issues/197)) ([89f0447](https://github.com/geoql/mdr/commit/89f0447471b8ca6f3e5a140288e2dba721ddc677))
+* read one oxfmt config and typecheck the marketing site ([#199](https://github.com/geoql/mdr/issues/199)) ([d8b8764](https://github.com/geoql/mdr/commit/d8b876477dd1ed2f27453e23291952c099a9583c))
+
 ## [1.2.0](https://github.com/geoql/mdr/compare/v1.1.2...v1.2.0) (2026-12-09)
 
 
