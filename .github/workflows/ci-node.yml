@@ -34,8 +34,14 @@ jobs:
       - name: Lint
         run: pnpm run lint
 
+      - name: Format check
+        run: pnpm run format:check
+
       - name: Typecheck
         run: pnpm run typecheck
+
+      - name: Typecheck marketing site
+        run: pnpm --filter @geoql/mdr-marketing run typecheck
 
       - name: Build
         run: pnpm run build

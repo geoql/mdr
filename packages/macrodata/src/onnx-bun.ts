@@ -30,11 +30,9 @@ interface OrtWebModule {
 type ImportModule = (specifier: string) => Promise<OrtWebModule>;
 type ResolveFrom = (from: string, specifier: string) => string;
 
-const defaultImportModule: ImportModule = (specifier) =>
-  import(specifier) as Promise<OrtWebModule>;
+const defaultImportModule: ImportModule = (specifier) => import(specifier) as Promise<OrtWebModule>;
 
-const defaultResolveFrom: ResolveFrom = (from, specifier) =>
-  createRequire(from).resolve(specifier);
+const defaultResolveFrom: ResolveFrom = (from, specifier) => createRequire(from).resolve(specifier);
 
 /** True when the current process runs under Bun. */
 export function isBunRuntime(): boolean {
