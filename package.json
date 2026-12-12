@@ -2,7 +2,7 @@
   "name": "@geoql/mdr-monorepo",
   "version": "0.0.0",
   "private": true,
-  "description": "Monorepo for @geoql/mdr — persistent layered memory for coding agents. A hard fork of ascorbic/macrodata by Matt Kane.",
+  "description": "Monorepo for @geoql/mdr \u2014 persistent layered memory for coding agents. A hard fork of ascorbic/macrodata by Matt Kane.",
   "homepage": "https://mdr.geoql.in",
   "bugs": {
     "url": "https://github.com/geoql/mdr/issues"
@@ -14,7 +14,7 @@
     "url": "https://vinayakkulkarni.dev"
   },
   "contributors": [
-    "Matt Kane (https://github.com/ascorbic) — original author of ascorbic/macrodata"
+    "Matt Kane (https://github.com/ascorbic) \u2014 original author of ascorbic/macrodata"
   ],
   "repository": {
     "type": "git",
@@ -23,12 +23,12 @@
   "type": "module",
   "packageManager": "pnpm@12.29.0+sha512.deae9ae2928a517c74b622f46829a861265c024d8a26f0900d551a894f026951b8c3a8bfa09cccda152d354adae29fdea33667f67ad6b19c079450a5239a2871",
   "engines": {
-    "node": ">=26.15.0"
+    "node": ">=26"
   },
   "devEngines": {
     "runtime": {
       "name": "node",
-      "version": ">=26.15.0"
+      "version": ">=26"
     }
   },
   "scripts": {
