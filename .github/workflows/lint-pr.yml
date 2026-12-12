@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 5
 
     steps:
-      - uses: amannn/action-semantic-pull-request@v6
+      - uses: amannn/action-semantic-pull-request@v6.1.4
         id: lint_pr_title
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -36,7 +36,7 @@ jobs:
             doesn't match the configured pattern. Please ensure the subject
             starts with a lowercase letter, not uppercase.
 
-      - uses: marocchino/sticky-pull-request-comment@v3.0.5
+      - uses: marocchino/sticky-pull-request-comment@v4.0.0
         if: always() && (steps.lint_pr_title.outputs.error_message != null)
         with:
           header: pr-title-lint-error
@@ -56,7 +56,7 @@ jobs:
             - `chore: format and lint`
             - `refactor: extract daemon logic for testability`
 
-      - uses: marocchino/sticky-pull-request-comment@v3.0.5
+      - uses: marocchino/sticky-pull-request-comment@v4.0.0
         if: steps.lint_pr_title.outputs.error_message == null
         with:
           header: pr-title-lint-error
