@@ -25,7 +25,7 @@ catalog:
   '@nuxtjs/color-mode': ^4.2.0
   '@nuxtjs/plausible': ^5.0.0
   '@tailwindcss/vite': ^4.3.5
-  '@types/node': ^26.6.11
+  '@types/node': ^26.6.12
   '@vueuse/core': ^15.1.0
   '@vueuse/nuxt': ^15.1.0
   # vitest + @vitest/coverage-v8 are pinned EXACT to the vitest that
@@ -34,13 +34,13 @@ catalog:
   '@vitest/coverage-v8': 5.1.2
   class-variance-authority: ^0.7.1
   clsx: ^2.1.1
-  eslint: ^10.16.0
+  eslint: ^10.17.0
   eslint-plugin-better-tailwindcss: ^4.12.0
   eslint-plugin-oxlint: ^1.97.0
   husky: ^9.1.7
   is-ci: ^4.1.0
   lint-staged: ^17.7.0
-  '@lucide/vue': ^1.89.0
+  '@lucide/vue': ^1.91.0
   motion-v: ^2.14.0
   nuxt: ^4.7.1
   oxfmt: ^0.82.0
@@ -56,7 +56,7 @@ catalog:
   vitest: 5.1.2
   vue: ^3.5.47
   vue-tsc: ^3.4.1
-  wrangler: ^4.172.1
+  wrangler: ^4.173.1
 
 catalogs:
   # @geoql/mdr runtime deps — referenced via `catalog:package:macrodata`.
@@ -68,12 +68,13 @@ catalogs:
     '@opencode-ai/sdk': ^1.19.6
     '@opencode/plugin': 2.5.1
     # TUI part peers. @opencode/theme is pinned to the exact @opencode/plugin
-    # version (its own peer). solid-js stays on 1.x: @opentui/solid peers ^1.9.12.
+    # version (its own peer). solid-js stays on 1.x: @opentui/solid peers ^1.9.12
+    # (https://www.npmjs.com/package/@opentui/solid) — a 2.x bump cannot install.
     '@opencode/theme': 2.5.1
     '@opentui/core': 0.9.17
     '@opentui/solid': 0.9.17
     solid-js: ^1.9.12
-    chokidar: ^6.0.0
+    chokidar: ^6.0.1
     croner: ^11.1.0
     vectra: ^0.15.0
     zod: ^4.6.7
@@ -81,7 +82,7 @@ catalogs:
   # Marketing app-only deps — referenced via `catalog:app:marketing`.
   app:marketing:
     '@iconify-json/lucide': ^1.2.165
-    '@nuxtjs/robots': ^7.1.0
+    '@nuxtjs/robots': ^7.3.0
     # vue-tsc (Volar) and typescript-eslint cannot run on TS 7.0: it has no
     # programmatic API until 7.1 (typescript-eslint peer: >=4.8.4 <6.1.0).
     # The marketing app keeps classic TS 6.x for `nuxt typecheck` + eslint;
@@ -113,6 +114,8 @@ minimumReleaseAgeExclude:
   - vue-tsc
   - '@unhead/*'
   - '@opencode/*'
+  - eslint-scope@9.1.3
+  - eslint@10.17.0
 
 # pnpm 12 asks before installing agent skills that dependencies ship.
 # @nuxtjs/robots ships a vendor SKILL.md; this repo keeps its own skills only.

@@ -18,7 +18,7 @@ jobs:
     steps:
       - name: Release Please
         id: release
-        uses: googleapis/release-please-action@v5
+        uses: googleapis/release-please-action@v5.0.2
         with:
           token: ${{ secrets.RELEASE_PAT }}
           config-file: release-please-config.json
@@ -34,15 +34,15 @@ jobs:
       id-token: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6.1.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@v7.2.0
         with:
-          node-version-file: '.nvmrc'
+          node-version: 26
           registry-url: 'https://registry.npmjs.org'
           cache: 'pnpm'
 
