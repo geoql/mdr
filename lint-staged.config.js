@@ -2,11 +2,9 @@
 // in packages/macrodata/node_modules/.bin (invoked directly — never through
 // vite-plus, which is not used in this repo).
 //
-// We run oxlint --fix on staged TypeScript only. oxfmt is intentionally NOT
-// wired in here: the shipped source predates any oxfmt pass, and the JSON
-// manifests (package.json, plugin.json, marketplace.json) use tabs by
-// deliberate house style that oxfmt would rewrite. Formatting is available
-// on demand via `pnpm run format`, but is not enforced on commit.
+// We run oxlint --fix on staged TypeScript only. oxfmt is not wired in here:
+// the whole tree is already formatted and `pnpm run format:check` enforces it
+// in CI, so reformatting every staged file on commit would only add churn.
 const OXLINT = './packages/macrodata/node_modules/.bin/oxlint';
 
 const ignorePatterns = [

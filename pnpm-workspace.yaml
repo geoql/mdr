@@ -90,6 +90,18 @@ catalogs:
     # Move back to `catalog:` once typescript-eslint + Volar support TS 7.1.
     typescript: ^6.0.3
 
+packageExtensions:
+  # @nuxt/schema's NuxtConfig types import 'vite' but the package does not
+  # declare it, so the resolver fell through to the hoisted `vite` alias that
+  # vite-plus installs (`vite: npm:@voidzero-dev/vite-plus-core@8.4.2000`).
+  # That gave the marketing app two `vite` type identities: Nuxt's ViteConfig
+  # came from the vite-plus fork while @tailwindcss/vite's `Plugin` return type
+  # came from the real vite@8.4.1, so `vite: { plugins: [tailwindcss()] }`
+  # failed to typecheck. Declaring the real vite here makes both agree.
+  '@nuxt/schema':
+    dependencies:
+      vite: '^8.4.1'
+
 minimumReleaseAgeExclude:
   - vite
   - '@nuxt/*'

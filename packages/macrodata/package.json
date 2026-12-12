@@ -1,7 +1,7 @@
 {
   "name": "@geoql/mdr",
   "version": "1.2.0",
-  "description": "Persistent layered memory for coding agents (OpenCode, Claude Code) \u2014 journal, entities, state files, semantic search, daemon, scheduled reminders. A hard fork of ascorbic/macrodata by Matt Kane.",
+  "description": "Persistent layered memory for coding agents (OpenCode, Claude Code) — journal, entities, state files, semantic search, daemon, scheduled reminders. A hard fork of ascorbic/macrodata by Matt Kane.",
   "keywords": [
     "agent",
     "autonomous",
@@ -24,7 +24,7 @@
     "url": "https://vinayakkulkarni.dev"
   },
   "contributors": [
-    "Matt Kane (https://github.com/ascorbic) \u2014 original author of ascorbic/macrodata"
+    "Matt Kane (https://github.com/ascorbic) — original author of ascorbic/macrodata"
   ],
   "repository": {
     "type": "git",
@@ -59,8 +59,8 @@
     "check": "vp lint --type-aware --type-check",
     "lint": "vp lint",
     "lint:fix": "vp lint --fix",
-    "format": "vp fmt",
-    "format:check": "vp fmt --check"
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check ."
   },
   "dependencies": {
     "@huggingface/transformers": "catalog:package:macrodata",

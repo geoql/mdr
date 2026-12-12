@@ -19,8 +19,12 @@ vi.mock('@huggingface/transformers', () => ({
   pipeline: (...args: unknown[]) => pipelineSpy(...args),
 }));
 
-const { embed, resolveLocalEmbeddingDevice, resetEmbeddingConfigCache, resetLocalPipelineForTests } =
-  await import('../src/embeddings');
+const {
+  embed,
+  resolveLocalEmbeddingDevice,
+  resetEmbeddingConfigCache,
+  resetLocalPipelineForTests,
+} = await import('../src/embeddings');
 
 const ORT_SYMBOL = Symbol.for('onnxruntime');
 
