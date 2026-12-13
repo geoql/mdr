@@ -52,34 +52,42 @@ jobs:
           node-version: 26
 
       - name: Keep the release JSON in the repo's format
+        # The commit is written through the contents API, not `git push`: a commit
+        # pushed by plain git is never signed, while one GitHub creates is signed by
+        # web-flow and reads `verified: true` in the commit API, which is what the
+        # merge gate accepts.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           branch=$(git ls-remote --heads origin 'release-please--branches--main*' | awk '{print $2}' | sed 's#refs/heads/##' | head -1)
           if [ -z "$branch" ]; then
             echo "no release branch to format"
             exit 0
           fi
-          git fetch origin "$branch"
-          # Nothing to do when the release branch carries the version main already has
-          # (a stale branch left by a release that shipped).
           bver=$(git show "origin/$branch":packages/macrodata/package.json | node -p "JSON.parse(require('node:fs').readFileSync(0,'utf8')).version")
           mver=$(node -p "JSON.parse(require('node:fs').readFileSync('packages/macrodata/package.json','utf8')).version")
           if [ "$bver" = "$mver" ]; then
             echo "the release branch is at $bver, main too: nothing to format"
             exit 0
           fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin "$branch"
           git checkout -B "$branch" "origin/$branch"
           pnpm install --frozen-lockfile
           ./packages/macrodata/node_modules/.bin/oxfmt --write \
             packages/macrodata/jsr.json \
             packages/macrodata/.claude-plugin/plugin.json
-          if git diff --quiet; then
-            echo "the release JSON already matches the repo's format"
-            exit 0
-          fi
-          git commit -am 'chore(release): keep the release JSON in the repo format'
-          git push origin "HEAD:$branch"
+          for f in packages/macrodata/jsr.json packages/macrodata/.claude-plugin/plugin.json; do
+            if git diff --quiet -- "$f"; then
+              echo "$f already matches the repo's format"
+              continue
+            fi
+            content=$(base64 < "$f" | tr -d '\n')
+            sha=$(gh api "repos/$GITHUB_REPOSITORY/contents/$f?ref=$branch" --jq .sha)
+            gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/$f" \
+              -f message='chore(release): keep the release JSON in the repo format' \
+              -f content="$content" -f branch="$branch" -f sha="$sha" >/dev/null
+            echo "$f formatted in a signed commit"
+          done
 
   publish:
     needs: release-please
