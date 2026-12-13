@@ -30,6 +30,53 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
+      # release-please rewrites jsr.json and .claude-plugin/plugin.json with its own
+      # JSON style (a keyword or include list spread over lines), and this repo's
+      # `oxfmt --check` refuses that: the release PR could never pass its own gate, so
+      # every release until now was rebuilt by hand. Format the two files here, on the
+      # branch release-please just pushed, and let the App token sign the commit, so
+      # the release PR is gate-clean and its commits are verified by GitHub.
+      - name: Checkout
+        if: ${{ steps.release.outputs.pr }}
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Setup pnpm
+        if: ${{ steps.release.outputs.pr }}
+        uses: pnpm/action-setup@v6.1.1
+        with:
+          run_install: false
+
+      - name: Setup Node.js
+        if: ${{ steps.release.outputs.pr }}
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26
+
+      - name: Keep the release JSON in the repo's format
+        if: ${{ steps.release.outputs.pr }}
+        run: |
+          branch=$(git ls-remote --heads origin 'release-please--branches--main*' | awk '{print $2}' | sed 's#refs/heads/##' | head -1)
+          if [ -z "$branch" ]; then
+            echo "no release branch to format"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin "$branch"
+          git checkout -B "$branch" "origin/$branch"
+          pnpm install --frozen-lockfile
+          ./packages/macrodata/node_modules/.bin/oxfmt --write \
+            packages/macrodata/jsr.json \
+            packages/macrodata/.claude-plugin/plugin.json
+          if git diff --quiet; then
+            echo "the release JSON already matches the repo's format"
+            exit 0
+          fi
+          git commit -am 'chore(release): keep the release JSON in the repo format'
+          git push origin "HEAD:$branch"
+
   publish:
     needs: release-please
     if: ${{ needs.release-please.outputs.releases_created == 'true' || github.event_name == 'workflow_dispatch' }}
