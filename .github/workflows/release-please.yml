@@ -64,13 +64,16 @@ jobs:
             echo "no release branch to format"
             exit 0
           fi
+          if ! git fetch origin "$branch"; then
+            echo "cannot fetch $branch"
+            exit 0
+          fi
           bver=$(git show "origin/$branch":packages/macrodata/package.json | node -p "JSON.parse(require('node:fs').readFileSync(0,'utf8')).version")
           mver=$(node -p "JSON.parse(require('node:fs').readFileSync('packages/macrodata/package.json','utf8')).version")
           if [ "$bver" = "$mver" ]; then
             echo "the release branch is at $bver, main too: nothing to format"
             exit 0
           fi
-          git fetch origin "$branch"
           git checkout -B "$branch" "origin/$branch"
           pnpm install --frozen-lockfile
           ./packages/macrodata/node_modules/.bin/oxfmt --write \
