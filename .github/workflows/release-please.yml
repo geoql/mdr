@@ -37,34 +37,38 @@ jobs:
       # branch release-please just pushed, and let the App token sign the commit, so
       # the release PR is gate-clean and its commits are verified by GitHub.
       - name: Checkout
-        if: ${{ steps.release.outputs.pr }}
         uses: actions/checkout@v7.0.1
         with:
           ref: ${{ github.ref }}
 
       - name: Setup pnpm
-        if: ${{ steps.release.outputs.pr }}
         uses: pnpm/action-setup@v6.1.1
         with:
           run_install: false
 
       - name: Setup Node.js
-        if: ${{ steps.release.outputs.pr }}
         uses: actions/setup-node@v7.2.0
         with:
           node-version: 26
 
       - name: Keep the release JSON in the repo's format
-        if: ${{ steps.release.outputs.pr }}
         run: |
           branch=$(git ls-remote --heads origin 'release-please--branches--main*' | awk '{print $2}' | sed 's#refs/heads/##' | head -1)
           if [ -z "$branch" ]; then
             echo "no release branch to format"
             exit 0
           fi
+          git fetch origin "$branch"
+          # Nothing to do when the release branch carries the version main already has
+          # (a stale branch left by a release that shipped).
+          bver=$(git show "origin/$branch":packages/macrodata/package.json | node -p "JSON.parse(require('node:fs').readFileSync(0,'utf8')).version")
+          mver=$(node -p "JSON.parse(require('node:fs').readFileSync('packages/macrodata/package.json','utf8')).version")
+          if [ "$bver" = "$mver" ]; then
+            echo "the release branch is at $bver, main too: nothing to format"
+            exit 0
+          fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git fetch origin "$branch"
           git checkout -B "$branch" "origin/$branch"
           pnpm install --frozen-lockfile
           ./packages/macrodata/node_modules/.bin/oxfmt --write \
