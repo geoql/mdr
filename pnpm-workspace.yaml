@@ -41,7 +41,7 @@ catalog:
   is-ci: ^4.1.0
   lint-staged: ^17.7.0
   '@lucide/vue': ^1.91.0
-  motion-v: ^2.14.0
+  motion-v: ^2.14.1
   nuxt: ^4.7.1
   oxfmt: ^0.82.0
   oxlint: ^1.97.0
