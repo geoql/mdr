@@ -2,12 +2,6 @@ name: Deploy Marketing Site
 
 on:
   workflow_call:
-    inputs:
-      skip-build:
-        description: 'Download build artifact from CI instead of rebuilding'
-        default: false
-        required: false
-        type: boolean
   workflow_dispatch:
 
 concurrency:
@@ -33,19 +27,10 @@ jobs:
           node-version: 26
           cache: 'pnpm'
 
-      - name: Download build artifact
-        if: inputs.skip-build == true
-        uses: actions/download-artifact@v8.0.2
-        with:
-          name: marketing-dist
-          path: apps/marketing/dist/
-
       - name: Install dependencies
-        if: inputs.skip-build != true
         run: pnpm install --frozen-lockfile
 
       - name: Build
-        if: inputs.skip-build != true
         run: pnpm --filter @geoql/mdr-marketing build
         env:
           NODE_OPTIONS: '--max-old-space-size=4096'
