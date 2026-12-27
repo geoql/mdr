@@ -58,6 +58,13 @@ Forked from upstream at commit
 
 <!-- fork marker — everything below is the upstream ascorbic/macrodata changelog -->
 
+## [1.3.2](https://github.com/geoql/mdr/compare/v1.3.1...v1.3.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **deps:** release the upgraded plugin dependencies ([#221](https://github.com/geoql/mdr/issues/221)) ([2fcc2ce](https://github.com/geoql/mdr/commit/2fcc2ce29fbcaef86bd289b2c92742f736953972))
+
 ## [1.3.1](https://github.com/geoql/mdr/compare/v1.3.0...v1.3.1) (2026-12-27)
 
 
