@@ -58,6 +58,13 @@ Forked from upstream at commit
 
 <!-- fork marker — everything below is the upstream ascorbic/macrodata changelog -->
 
+## [1.3.1](https://github.com/geoql/mdr/compare/v1.3.0...v1.3.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **opencode:** shorten long file lists in memory history ([#218](https://github.com/geoql/mdr/issues/218)) ([bde906c](https://github.com/geoql/mdr/commit/bde906c5c0ab1002a6035ac49d9e5d7e9df23457))
+
 ## [1.3.0](https://github.com/geoql/mdr/compare/v1.2.1...v1.3.0) (2026-12-27)
 
 
