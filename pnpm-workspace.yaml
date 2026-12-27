@@ -43,7 +43,7 @@ catalog:
   '@lucide/vue': ^1.91.0
   motion-v: ^2.14.0
   nuxt: ^4.7.1
-  oxfmt: ^0.82.0
+  oxfmt: ^0.83.0
   oxlint: ^1.97.0
   oxlint-tsgolint: ^7.0.2009
   reka-ui: ^2.12.0
