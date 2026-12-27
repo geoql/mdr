@@ -9,7 +9,7 @@ allowBuilds:
   onnxruntime-node: true
   protobufjs: true
   msgpackr-extract: true
-  # apps/marketing (Nuxt 4 + Vite + Nitro + workerd) build prerequisites.
+  # apps/marketing (Nuxt 5 alpha + Vite + Nitro + workerd) build prerequisites.
   unrs-resolver: true
   workerd: true
   vue-demi: true
@@ -42,7 +42,8 @@ catalog:
   lint-staged: ^17.7.1
   '@lucide/vue': ^1.96.0
   motion-v: ^2.15.0
-  nuxt: ^4.7.1
+  nuxt: 5.0.0-alpha.1
+  nitro: 3.0.26122300
   oxfmt: ^0.83.0
   oxlint: ^1.99.0
   oxlint-tsgolint: ^7.1.2000
@@ -55,6 +56,7 @@ catalog:
   vite-plus: ^1.12.0
   vitest: 5.1.2
   vue: ^3.5.48
+  vue-router: ^5.7.7
   vue-tsc: ^3.4.5
   wrangler: ^4.177.0
 
@@ -133,4 +135,6 @@ minimumReleaseAgeExclude:
 # @nuxtjs/robots ships a vendor SKILL.md; this repo keeps its own skills only.
 permissions:
   '@nuxtjs/robots':
+    skills: false
+  vue-router:
     skills: false

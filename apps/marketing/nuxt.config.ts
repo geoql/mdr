@@ -2,7 +2,6 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-05-26',
-  future: { compatibilityVersion: 5 },
   devtools: { enabled: false },
 
   modules: [
@@ -143,23 +142,6 @@ export default defineNuxtConfig({
         compatibility_date: '2026-06-16',
         compatibility_flags: ['nodejs_compat'],
       },
-    },
-    experimental: {
-      wasm: true,
-    },
-    wasm: {
-      esmImport: true,
-      lazy: true,
-    },
-    rollupConfig: {
-      output: {
-        generatedCode: {
-          constBindings: true,
-        },
-      },
-    },
-    replace: {
-      'process.stdout': 'undefined',
     },
   },
 

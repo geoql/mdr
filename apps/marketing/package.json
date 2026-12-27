@@ -24,11 +24,13 @@
     "class-variance-authority": "catalog:",
     "clsx": "catalog:",
     "motion-v": "catalog:",
+    "nitro": "catalog:",
     "nuxt": "catalog:",
     "reka-ui": "catalog:",
     "tailwind-merge": "catalog:",
     "tw-animate-css": "catalog:",
-    "vue": "catalog:"
+    "vue": "catalog:",
+    "vue-router": "catalog:"
   },
   "devDependencies": {
     "@iconify-json/lucide": "catalog:app:marketing",
