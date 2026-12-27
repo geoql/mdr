@@ -4,9 +4,18 @@
  */
 
 import { getStateRoot } from './config.js';
-import { clearHistory, diffChange, listHistory, restoreFile, undoLatest } from './history.js';
+import {
+  type Change,
+  clearHistory,
+  diffChange,
+  listHistory,
+  restoreFile,
+  undoLatest,
+} from './history.js';
 
 const MAX_DIFF_CHARS = 20_000;
+// A first snapshot touches every memory file; listing them all floods the agent's context.
+const MAX_FILES_PER_CHANGE = 10;
 
 export const HISTORY_DESCRIPTIONS = {
   history:
@@ -24,6 +33,12 @@ export interface HistoryArgs {
   id?: string;
 }
 
+function brief(change: Change) {
+  const moreFiles = change.files.length - MAX_FILES_PER_CHANGE;
+  if (moreFiles <= 0) return change;
+  return { ...change, files: change.files.slice(0, MAX_FILES_PER_CHANGE), moreFiles };
+}
+
 function attempt(action: () => Record<string, unknown>): string {
   try {
     return JSON.stringify({ success: true, ...action() });
@@ -34,7 +49,7 @@ function attempt(action: () => Record<string, unknown>): string {
 
 export function historyTool({ id, file, limit }: HistoryArgs): string {
   return attempt(() => {
-    if (!id) return { changes: listHistory(getStateRoot(), { file, limit }) };
+    if (!id) return { changes: listHistory(getStateRoot(), { file, limit }).map(brief) };
     const diff = diffChange(getStateRoot(), id, file);
     return diff.length > MAX_DIFF_CHARS
       ? { diff: diff.slice(0, MAX_DIFF_CHARS), truncated: true }
