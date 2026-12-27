@@ -18,7 +18,7 @@ jobs:
     steps:
       - name: Release Please
         id: release
-        uses: googleapis/release-please-action@v5.0.2
+        uses: googleapis/release-please-action@v5.0.4
         with:
           # GITHUB_TOKEN, not the PAT: a commit pushed with a personal token comes
           # back from GitHub as unsigned (the commit API reports verified false,
