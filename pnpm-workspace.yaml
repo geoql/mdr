@@ -36,53 +36,53 @@ catalog:
   clsx: ^2.1.1
   eslint: ^10.17.0
   eslint-plugin-better-tailwindcss: ^4.12.0
-  eslint-plugin-oxlint: ^1.97.0
+  eslint-plugin-oxlint: ^1.99.0
   husky: ^9.1.7
   is-ci: ^4.1.0
-  lint-staged: ^17.7.0
-  '@lucide/vue': ^1.91.0
-  motion-v: ^2.14.1
+  lint-staged: ^17.7.1
+  '@lucide/vue': ^1.96.0
+  motion-v: ^2.15.0
   nuxt: ^4.7.1
   oxfmt: ^0.83.0
-  oxlint: ^1.97.0
-  oxlint-tsgolint: ^7.0.2009
-  reka-ui: ^2.12.0
+  oxlint: ^1.99.0
+  oxlint-tsgolint: ^7.1.2000
+  reka-ui: ^2.13.1
   shadcn-nuxt: ^2.9.0
   tailwind-merge: ^3.7.3
   tailwindcss: ^4.3.5
-  tw-animate-css: ^1.4.0
-  typescript: ^7.0.2
-  vite-plus: ^1.10.0
+  tw-animate-css: ^1.5.0
+  typescript: ^7.1.2
+  vite-plus: ^1.12.0
   vitest: 5.1.2
-  vue: ^3.5.47
-  vue-tsc: ^3.4.1
-  wrangler: ^4.173.1
+  vue: ^3.5.48
+  vue-tsc: ^3.4.5
+  wrangler: ^4.177.0
 
 catalogs:
   # @geoql/mdr runtime deps — referenced via `catalog:package:macrodata`.
   # npm publish goes through `pnpm pack`, which rewrites these to real ranges.
   package:macrodata:
     '@huggingface/transformers': ^4.3.2
-    '@modelcontextprotocol/sdk': ^1.32.2
+    '@modelcontextprotocol/sdk': ^1.32.3
     '@opencode-ai/plugin': ^1.19.6
     '@opencode-ai/sdk': ^1.19.6
-    '@opencode/plugin': 2.5.1
+    '@opencode/plugin': 2.6.7
     # TUI part peers. @opencode/theme is pinned to the exact @opencode/plugin
     # version (its own peer). solid-js stays on 1.x: @opentui/solid peers ^1.9.12
     # (https://www.npmjs.com/package/@opentui/solid) — a 2.x bump cannot install.
-    '@opencode/theme': 2.5.1
-    '@opentui/core': 0.9.17
-    '@opentui/solid': 0.9.17
-    solid-js: ^1.9.12
+    '@opencode/theme': 2.6.7
+    '@opentui/core': 0.9.19
+    '@opentui/solid': 0.9.19
+    solid-js: ^1.9.21
     chokidar: ^6.0.1
-    croner: ^11.1.0
+    croner: ^11.2.1
     vectra: ^0.15.0
     zod: ^4.6.7
 
   # Marketing app-only deps — referenced via `catalog:app:marketing`.
   app:marketing:
-    '@iconify-json/lucide': ^1.2.166
-    '@nuxtjs/robots': ^7.3.0
+    '@iconify-json/lucide': ^1.2.169
+    '@nuxtjs/robots': ^7.3.1
     # vue-tsc (Volar) and typescript-eslint cannot run on TS 7.0: it has no
     # programmatic API until 7.1 (typescript-eslint peer: >=4.8.4 <6.1.0).
     # The marketing app keeps classic TS 6.x for `nuxt typecheck` + eslint;
