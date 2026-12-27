@@ -58,6 +58,13 @@ Forked from upstream at commit
 
 <!-- fork marker — everything below is the upstream ascorbic/macrodata changelog -->
 
+## [1.3.0](https://github.com/geoql/mdr/compare/v1.2.1...v1.3.0) (2026-12-27)
+
+
+### Features
+
+* **opencode:** undo and restore changes to memory files ([#216](https://github.com/geoql/mdr/issues/216)) ([bc7b5c4](https://github.com/geoql/mdr/commit/bc7b5c4109ea35cafad3f9e162985b4eb777a187))
+
 ## [1.2.1](https://github.com/geoql/mdr/compare/v1.2.0...v1.2.1) (2026-12-13)
 
 
