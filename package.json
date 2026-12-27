@@ -28,7 +28,7 @@
   "devEngines": {
     "runtime": {
       "name": "node",
-      "version": ">=26.15.1"
+      "version": ">=26"
     }
   },
   "scripts": {
