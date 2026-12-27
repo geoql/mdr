@@ -13,6 +13,7 @@
  * - get_recent_summaries: Get past summaries
  * - search_conversations: Search past Claude Code sessions
  * - expand_conversation: Load full context from a session
+ * - history, undo, restore, clear_history: Recorded changes to memory files
  */
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -50,6 +51,13 @@ import {
   getRemindersDir,
 } from './config.js';
 import { unlinkSync } from 'fs';
+import {
+  HISTORY_DESCRIPTIONS,
+  clearHistoryTool,
+  historyTool,
+  restoreTool,
+  undoTool,
+} from './history-tools.js';
 
 // Types
 interface JournalEntry {
@@ -700,6 +708,35 @@ export function createServer(): McpServer {
         };
       }
     },
+  );
+
+  // Tools: memory history
+  const text = (value: string) => ({ content: [{ type: 'text' as const, text: value }] });
+  server.tool(
+    'history',
+    HISTORY_DESCRIPTIONS.history,
+    {
+      limit: z.number().int().min(1).max(200).optional().describe('Changes to list (default: 20)'),
+      file: z.string().optional().describe('Only this file, e.g. state/today.md'),
+      id: z.string().optional().describe('Show the diff of this change'),
+    },
+    async (args) => text(historyTool(args)),
+  );
+  server.tool('undo', HISTORY_DESCRIPTIONS.undo, {}, async () => text(undoTool()));
+  server.tool(
+    'restore',
+    HISTORY_DESCRIPTIONS.restore,
+    {
+      file: z.string().describe('File to restore, e.g. state/today.md'),
+      id: z.string().describe('Change id from history'),
+    },
+    async (args) => text(restoreTool(args)),
+  );
+  server.tool(
+    'clear_history',
+    HISTORY_DESCRIPTIONS.clear_history,
+    { confirm: z.boolean().describe('Must be true') },
+    async (args) => text(clearHistoryTool(args)),
   );
 
   return server;

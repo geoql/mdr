@@ -11,6 +11,7 @@ import type { RpcCallContext, RpcHandlers } from '@opencode/plugin/promise/rpc';
 import type {
   Mdr,
   HealthOut,
+  HistoryOut,
   SearchOut,
   SessionOut,
   StatsOut,
@@ -36,6 +37,10 @@ export interface HandlerDeps {
       score: number;
     }>
   >;
+  history(): HistoryOut['changes'];
+  historyDiff(id: string, file: string): string;
+  /** Put a file back to how it was before a change. */
+  revert(id: string, file: string): void;
 }
 
 const DEFAULT_LIMIT = 10;
@@ -93,5 +98,13 @@ export function createHandlers(deps: HandlerDeps): RpcHandlers<typeof Mdr> {
           ? search(deps, input.query, input.scope, input.limit ?? DEFAULT_LIMIT)
           : { results: [] },
       ),
+    history: (_input, context) => guard(context, 'history', () => ({ changes: deps.history() })),
+    historyDiff: (input, context) =>
+      guard(context, 'history', () => ({ diff: deps.historyDiff(input.id, input.file) })),
+    revert: (input, context) =>
+      guard(context, 'history', () => {
+        deps.revert(input.id, input.file);
+        return {};
+      }),
   };
 }

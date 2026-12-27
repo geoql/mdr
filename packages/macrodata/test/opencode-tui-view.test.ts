@@ -161,6 +161,7 @@ describe('dashboardRows', () => {
       { label: 'Memory items', value: '369', tone: 'base' },
       { label: 'Conversations', value: '22000', tone: 'base' },
       { label: 'Journal (24h)', value: '5', tone: 'base' },
+      { label: 'History', value: '…', tone: 'muted' },
       { label: 'Embeddings', value: 'local · all-MiniLM-L6-v2', tone: 'muted' },
     ]);
     expect(d.schedules).toEqual([
@@ -183,6 +184,16 @@ describe('dashboardRows', () => {
       NOW,
     );
     expect(bare.daemon).toEqual([{ label: 'Status', value: 'up', tone: 'success' }]);
+  });
+
+  test.each([
+    [{ state: 'on', at: NOW - 60_000 }, 'saved 1m ago', 'base'],
+    [{ state: 'off' }, 'off', 'muted'],
+    [{ state: 'pending' }, '…', 'muted'],
+    [{ state: 'error', reason: 'git was not found' }, 'not saving · git was not found', 'warning'],
+  ] as const)('history row for %o', (history, value, tone) => {
+    const s = state({ health: { daemon: { alive: true }, schedules: [], history } });
+    expect(dashboardRows(s, 'ses_1', NOW).memory).toContainEqual({ label: 'History', value, tone });
   });
 
   test('handles no data yet', () => {

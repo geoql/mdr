@@ -11,7 +11,7 @@ import { z } from 'zod';
 const Kind = z.enum(['context', 'delta', 'compaction']);
 
 const Unavailable = z.object({
-  component: z.enum(['daemon', 'index', 'session', 'search']),
+  component: z.enum(['daemon', 'index', 'session', 'search', 'history']),
   reason: z.string(),
 });
 const errors = { unavailable: Unavailable };
@@ -31,6 +31,14 @@ export const HealthOutput = z.object({
       next: z.string().nullable(),
     }),
   ),
+  // Optional: a server started before an upgrade does not send it.
+  history: z
+    .object({
+      state: z.enum(['on', 'off', 'pending', 'error']),
+      at: z.number().optional(),
+      reason: z.string().optional(),
+    })
+    .optional(),
 });
 
 export const StatsOutput = z.object({
@@ -64,6 +72,19 @@ export const SearchOutput = z.object({
   ),
 });
 
+export const HistoryOutput = z.object({
+  changes: z.array(
+    z.object({
+      id: z.string(),
+      at: z.string(),
+      trigger: z.string(),
+      files: z.array(z.string()),
+    }),
+  ),
+});
+
+const FileChange = z.object({ id: z.string(), file: z.string() });
+
 export const Injected = z.object({
   sessionID: z.string(),
   kind: Kind,
@@ -78,6 +99,9 @@ export const Mdr = Rpc.define({
     stats: { input: z.object({}), output: StatsOutput, errors },
     session: { input: z.object({ sessionID: z.string() }), output: SessionOutput, errors },
     search: { input: SearchInput, output: SearchOutput, errors },
+    history: { input: z.object({}), output: HistoryOutput, errors },
+    historyDiff: { input: FileChange, output: z.object({ diff: z.string() }), errors },
+    revert: { input: FileChange, output: z.object({}), errors },
   },
   events: { injected: { schema: Injected } },
 });
@@ -86,5 +110,6 @@ export type HealthOut = z.infer<typeof HealthOutput>;
 export type StatsOut = z.infer<typeof StatsOutput>;
 export type SessionOut = z.infer<typeof SessionOutput>;
 export type SearchOut = z.infer<typeof SearchOutput>;
+export type HistoryOut = z.infer<typeof HistoryOutput>;
 export type InjectedEvent = z.infer<typeof Injected>;
 export type UnavailableComponent = z.infer<typeof Unavailable>['component'];

@@ -52,6 +52,18 @@ function daemonRow(s: TuiState): Row {
   return { label: 'Daemon', value: `up${beat}`, tone: 'success' };
 }
 
+function historyRow(s: TuiState, now: number): Row {
+  const history = s.health?.history;
+  if (!history || history.state === 'pending') {
+    return { label: 'History', value: PENDING, tone: 'muted' };
+  }
+  if (history.state === 'off') return { label: 'History', value: 'off', tone: 'muted' };
+  if (history.state === 'error') {
+    return { label: 'History', value: `not saving · ${history.reason}`, tone: 'warning' };
+  }
+  return { label: 'History', value: `saved ${formatAge(now - history.at!)} ago`, tone: 'base' };
+}
+
 function nextRun(next: string, now: number): string {
   return `in ${formatAge(Date.parse(next) - now)}`;
 }
@@ -139,6 +151,7 @@ export function dashboardRows(s: TuiState, sessionID: string | undefined, now: n
     count('Memory items', stats?.index.memoryItems),
     count('Conversations', stats?.index.conversationExchanges),
     count('Journal (24h)', stats?.journalToday),
+    historyRow(s, now),
     embeddingsRow(s),
   ];
 

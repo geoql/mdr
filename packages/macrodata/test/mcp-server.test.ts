@@ -42,12 +42,16 @@ afterEach(async () => {
 });
 
 describe('tool registration', () => {
-  test('registers all 11 tools', async () => {
+  test('registers all 15 tools', async () => {
     const { tools } = await client.listTools();
     const names = tools.map((t) => t.name).sort();
     expect(names).toEqual(
       [
+        'clear_history',
         'expand_conversation',
+        'history',
+        'restore',
+        'undo',
         'get_recent_journal',
         'get_recent_summaries',
         'list_reminders',
@@ -60,6 +64,21 @@ describe('tool registration', () => {
         'search_memory',
       ].sort(),
     );
+  });
+});
+
+describe('memory history', () => {
+  test('list, restore, undo and clear through MCP', async () => {
+    process.env.MACRODATA_HISTORY = '';
+    const file = join(ctx.root, 'state', 'today.md');
+    writeFileSync(file, 'v1');
+    await call('clear_history', { confirm: true });
+    const { id } = JSON.parse(await call('history')).changes[0];
+    writeFileSync(file, 'v2');
+    expect(await call('restore', { file: 'state/today.md', id })).toContain('"success":true');
+    expect(readFileSync(file, 'utf-8')).toBe('v1');
+    expect(await call('undo')).toContain('state/today.md');
+    expect(readFileSync(file, 'utf-8')).toBe('v2');
   });
 });
 

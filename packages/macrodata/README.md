@@ -62,6 +62,7 @@ On OpenCode 2 the same `plugins` entry also loads a TUI part, `geoql.mdr:tui`. I
 - **Footer badge**: `mdr ● ≈48.7k`. The dot is green when healthy, amber when one part is degraded, red when the daemon is down or the server is unreachable.
 - **`/mdr`**: a live dashboard panel with the daemon, this session, memory totals and every schedule. `f` toggles fullscreen, `esc` closes it.
 - **`/mdr-search <query>`**: search memory and past conversations from the prompt.
+- **`/mdr-history`**: see what changed in your memory files, view the diff, and restore a file to how it was before a change.
 
 ![mdr sidebar and footer badge in the OpenCode 2 TUI, dark theme](https://raw.githubusercontent.com/geoql/mdr/main/packages/macrodata/docs/tui-sidebar-dark.png)
 ![mdr memory dashboard opened with /mdr, dark theme](https://raw.githubusercontent.com/geoql/mdr/main/packages/macrodata/docs/tui-dashboard-dark.png)
@@ -134,6 +135,21 @@ reminders/           # scheduled reminder definitions
 config.json          # optional (remote embedding provider, etc.)
 ```
 
+### Undo and history
+
+Agents edit memory files directly, so mdr keeps a local history of them. The daemon records `state/`, `entities/`, `topics/`, `journal/` and `reminders/` a few seconds after edits stop, and before and after every scheduled job. `config.json` is never recorded, because it can hold API keys.
+
+| Tool                      | What it does                                                              |
+| ------------------------- | ------------------------------------------------------------------------- |
+| `macrodata_history`       | Lists changes, or shows the diff of one change                            |
+| `macrodata_undo`          | Reverses the latest change, except to the journal. Undo again to redo.    |
+| `macrodata_restore`       | Restores one file to its version at a change                              |
+| `macrodata_clear_history` | Deletes all old versions, for example after a secret was saved by mistake |
+
+In Claude Code the same tools are named `history`, `undo`, `restore` and `clear_history`. In OpenCode 2 you can also use `/mdr-history`.
+
+History needs git, and lives in `<memory root>/.history`, separate from any repository of your own. It stays on the same disk, so it is not a backup. Text you delete from memory stays in history until you clear it. If git is missing, memory works as before and the `/mdr` dashboard shows that history is not saving.
+
 ## Configuration
 
 ### Environment variables
@@ -145,6 +161,7 @@ config.json          # optional (remote embedding provider, etc.)
 | `MACRODATA_CHILD_TIMEOUT_MS` | Hard timeout for scheduled agent children before the daemon kills the process group (default 10 min). |
 | `MACRODATA_NODE_BIN`         | Node binary that launches the daemon (default: `node` on `PATH` under a Bun host, else the host).     |
 | `MACRODATA_OPENCODE_DB_PATH` | Absolute path to the OpenCode store to index; overrides `OPENCODE_DB`.                                |
+| `MACRODATA_HISTORY`          | Set to `off` to stop recording memory history (default: on).                                          |
 
 ### Remote embedding provider (optional)
 

@@ -19,6 +19,9 @@ function deps(overrides: Partial<HandlerDeps> = {}): HandlerDeps {
     session: async () => emptyMetrics(),
     searchMemory: async () => [],
     searchConversations: async () => [],
+    history: () => [],
+    historyDiff: () => '',
+    revert: () => {},
     ...overrides,
   };
 }
@@ -26,7 +29,15 @@ function deps(overrides: Partial<HandlerDeps> = {}): HandlerDeps {
 describe('Mdr contract', () => {
   test('uses a single-segment id and the injected event', () => {
     expect(Mdr.id).toBe('mdr');
-    expect(Object.keys(Mdr.methods).sort()).toEqual(['health', 'search', 'session', 'stats']);
+    expect(Object.keys(Mdr.methods).sort()).toEqual([
+      'health',
+      'history',
+      'historyDiff',
+      'revert',
+      'search',
+      'session',
+      'stats',
+    ]);
     expect(Object.keys(Mdr.events)).toEqual(['injected']);
   });
 
