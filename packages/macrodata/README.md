@@ -31,6 +31,7 @@ The **data directory (`~/.config/macrodata/`), the MCP server id (`macrodata`), 
 
 - macOS or Linux (WSL on Windows is untested).
 - [Node.js](https://nodejs.org/) `>=26.15.0`.
+- OpenCode 2 builds are tested against `2.6.7`.
 
 ## Installation
 
