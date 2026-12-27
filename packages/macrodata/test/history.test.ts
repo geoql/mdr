@@ -313,6 +313,14 @@ describe('trySnapshot and readHistoryStatus', () => {
     expect(trySnapshot(root, 'x')).toMatch(/^git /);
   });
 
+  test('a git that cannot start is reported', () => {
+    put('bin/git', 'not executable');
+    chmodSync(join(root, 'bin/git'), 0o644);
+    vi.stubEnv('PATH', join(root, 'bin'));
+    put('state/a.md', '1');
+    expect(trySnapshot(root, 'x')).toContain('EACCES');
+  });
+
   test('MACRODATA_HISTORY=off disables recording and commands', () => {
     vi.stubEnv('MACRODATA_HISTORY', 'off');
     put('state/a.md', '1');

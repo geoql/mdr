@@ -14,7 +14,7 @@ import { Plugin } from '@opencode/plugin/tui';
 import type { Context } from '@opencode/plugin/tui/context';
 import { Mdr } from './rpc.js';
 import { createTuiStore } from './tui/store.js';
-import { failureReason, historyOptions, restoreMessage } from './tui/history.js';
+import { failureReason, hasEarlierVersion, historyOptions, restoreMessage } from './tui/history.js';
 import { Dashboard, FooterBadge, Sidebar } from './tui/views.js';
 
 const PANEL = 'geoql.mdr.dashboard';
@@ -83,6 +83,10 @@ async function browseHistory(context: Context) {
     if (!picked) return;
 
     const { diff } = await mdr.historyDiff(picked);
+    if (!hasEarlierVersion(diff)) {
+      toast(`${picked.file} has no earlier version than this one.`, 'info');
+      return;
+    }
     const confirmed = await context.ui.dialog.confirm({
       title: picked.file,
       message: restoreMessage(diff),
