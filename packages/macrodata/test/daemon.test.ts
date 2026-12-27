@@ -855,6 +855,53 @@ describe('MacrodataLocalDaemon', () => {
     d.shutdown('SIGTERM');
   });
 
+  test('an edited reminder replaces its running job', () => {
+    const d = new MacrodataLocalDaemon({ backgroundIndexing: noopIndexing });
+    const reminder = { type: 'cron', description: 'd', payload: 'p' } as const;
+    addReminder(ctx, 'moved', { ...reminder, expression: '0 9 * * *' });
+    d.reloadSchedules();
+    addReminder(ctx, 'moved', { ...reminder, expression: '30 17 * * *' });
+    d.reloadSchedules();
+    expect(d.jobCount).toBe(1);
+    expect(readLog()).toContain('Started cron job: moved (30 17 * * *)');
+    d.shutdown('SIGTERM');
+  });
+
+  test('records history at start, around jobs, on reload and after edits', async () => {
+    const triggers: string[] = [];
+    const child = makeFakeChild();
+    spawnMock.mockReturnValue(child);
+    const d = new MacrodataLocalDaemon({
+      backgroundIndexing: noopIndexing,
+      takeSnapshot: (trigger) => {
+        triggers.push(trigger);
+        return 'git was not found';
+      },
+    });
+    await d.start();
+    await d.fireSchedule({
+      id: 'job',
+      type: 'cron',
+      expression: '0 9 * * *',
+      description: 'd',
+      payload: 'go',
+      agent: 'claude',
+      createdAt: new Date().toISOString(),
+    });
+    child.emit('exit', 0, null);
+    d.reload();
+    expect(triggers).toEqual(['daemon start', 'before job', 'after job', 'daemon reload']);
+    expect(readLog().match(/Memory history: git was not found/g)).toHaveLength(1);
+
+    vi.useFakeTimers();
+    d.memoryWatcher!.emit('all', 'change', join(ctx.root, 'state', 'today.md'));
+    d.memoryWatcher!.emit('error', new Error('watch broke'));
+    vi.advanceTimersByTime(5_000);
+    expect(triggers.at(-1)).toBe('files changed');
+    expect(readLog()).toContain('History watcher error');
+    d.shutdown('SIGTERM');
+  });
+
   test('reloadSchedules schedules a future one-shot', () => {
     const d = new MacrodataLocalDaemon({ backgroundIndexing: noopIndexing });
     addReminder(ctx, 'future-once', {

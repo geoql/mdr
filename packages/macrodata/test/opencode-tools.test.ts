@@ -5,9 +5,10 @@
  */
 
 import { describe, test, expect, beforeEach, afterEach } from 'vitest';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, readFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
+import { snapshot } from '~/history';
 import { memoryTools } from '~~/opencode/tools';
 import { resetMemoryIndexForTests } from '~~/opencode/search';
 import { resetConversationIndexForTests } from '~~/opencode/conversations';
@@ -40,8 +41,37 @@ afterEach(() => {
 });
 
 describe('registration', () => {
-  test('exposes all 13 tools', () => {
-    expect(Object.keys(memoryTools)).toHaveLength(13);
+  test('exposes all 17 tools', () => {
+    expect(Object.keys(memoryTools)).toHaveLength(17);
+  });
+});
+
+describe('history tools', () => {
+  test('list, diff, undo, restore and clear', async () => {
+    process.env.MACRODATA_HISTORY = '';
+    const file = join(root, 'state', 'today.md');
+    mkdirSync(join(root, 'state'));
+    writeFileSync(file, 'good');
+    snapshot(root, 'first');
+    writeFileSync(file, 'x'.repeat(30_000));
+    snapshot(root, 'second');
+
+    const { changes } = await json('macrodata_history');
+    expect(changes.map((c: { trigger: string }) => c.trigger)).toEqual(['second', 'first']);
+    const long = await json('macrodata_history', { id: changes[0].id });
+    expect(long.truncated).toBe(true);
+    expect((await json('macrodata_history', { id: changes[1].id })).diff).toContain('+good');
+
+    expect((await json('macrodata_undo')).undone.files).toEqual(['state/today.md']);
+    expect(readFileSync(file, 'utf-8')).toBe('good');
+    await run('macrodata_restore', { file: 'state/today.md', id: changes[0].id });
+    expect(readFileSync(file, 'utf-8')).toHaveLength(30_000);
+
+    expect(await json('macrodata_clear_history', { confirm: false })).toMatchObject({
+      success: false,
+    });
+    expect((await json('macrodata_clear_history', { confirm: true })).success).toBe(true);
+    expect((await json('macrodata_history')).changes).toHaveLength(1);
   });
 });
 

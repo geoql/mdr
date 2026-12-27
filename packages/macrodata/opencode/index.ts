@@ -36,6 +36,7 @@ import { createMetricsStore, type InjectionKind } from './metrics.js';
 import { Mdr } from './rpc.js';
 import { createHandlers } from './rpc-handlers.js';
 import { createStatsReader, readHealth } from './status.js';
+import { diffChange, listHistory, readHistoryStatus, restoreFile } from '../src/history.js';
 import { getMemoryIndexStats, searchMemory } from './search.js';
 import { getConversationIndexStats, searchConversations } from './conversations.js';
 import { getRemoteEmbeddingConfig } from '../src/embeddings.js';
@@ -313,7 +314,13 @@ async function setup(ctx: Context): Promise<() => void> {
   const rpc = await ctx.rpc.register(
     Mdr,
     createHandlers({
-      health: () => readHealth(getStateRoot(), Date.now()),
+      health: () => ({
+        ...readHealth(getStateRoot(), Date.now()),
+        history: readHistoryStatus(getStateRoot()),
+      }),
+      history: () => listHistory(getStateRoot(), { limit: 100 }),
+      historyDiff: (id, file) => diffChange(getStateRoot(), id, file),
+      revert: (id, file) => restoreFile(getStateRoot(), file, id, { before: true }),
       stats: readStats,
       session: (sessionID) => metrics.load(sessionID),
       searchMemory: (query, limit) => searchMemory(query, { limit }),

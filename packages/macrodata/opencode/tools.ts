@@ -21,6 +21,13 @@ import {
   getConversationIndexStats,
 } from './conversations.js';
 import { logger } from './logger.js';
+import {
+  HISTORY_DESCRIPTIONS,
+  clearHistoryTool,
+  historyTool,
+  restoreTool,
+  undoTool,
+} from '../src/history-tools.js';
 
 interface Schedule {
   id: string;
@@ -435,6 +442,45 @@ export const getRelatedTool = tool({
   },
 });
 
+// --- History Tools ---
+
+export const memoryHistoryTool = tool({
+  description: HISTORY_DESCRIPTIONS.history,
+  args: {
+    limit: tool.schema
+      .number()
+      .int()
+      .min(1)
+      .max(200)
+      .optional()
+      .describe('Changes to list (default: 20)'),
+    file: tool.schema.string().optional().describe('Only this file, e.g. state/today.md'),
+    id: tool.schema.string().optional().describe('Show the diff of this change'),
+  },
+  execute: async (args) => historyTool(args),
+});
+
+export const undoMemoryTool = tool({
+  description: HISTORY_DESCRIPTIONS.undo,
+  args: {},
+  execute: async () => undoTool(),
+});
+
+export const restoreMemoryTool = tool({
+  description: HISTORY_DESCRIPTIONS.restore,
+  args: {
+    file: tool.schema.string().describe('File to restore, e.g. state/today.md'),
+    id: tool.schema.string().describe('Change id from history'),
+  },
+  execute: async (args) => restoreTool(args),
+});
+
+export const clearMemoryHistoryTool = tool({
+  description: HISTORY_DESCRIPTIONS.clear_history,
+  args: { confirm: tool.schema.boolean().describe('Must be true') },
+  execute: async (args) => clearHistoryTool(args),
+});
+
 // Export all tools as a collection
 export const memoryTools = {
   macrodata_log_journal: logJournalTool,
@@ -450,4 +496,8 @@ export const memoryTools = {
   macrodata_remove_reminder: removeReminderTool,
   macrodata_list_reminders: listRemindersTool,
   macrodata_get_related: getRelatedTool,
+  macrodata_history: memoryHistoryTool,
+  macrodata_undo: undoMemoryTool,
+  macrodata_restore: restoreMemoryTool,
+  macrodata_clear_history: clearMemoryHistoryTool,
 };

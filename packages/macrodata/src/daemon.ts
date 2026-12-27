@@ -34,6 +34,8 @@ import {
   getIndexDir,
   getRemindersDir,
 } from './config.js';
+import { HISTORY_FOLDERS, trySnapshot } from './history.js';
+import { HistoryRecorder } from './history-recorder.js';
 
 // The indexing modules pull in @huggingface/transformers + vectra (multi-second
 // import). Load them lazily so the daemon writes its PID file and starts
@@ -136,7 +138,7 @@ export function writePendingContext(message: string) {
 export async function triggerAgent(
   agent: 'opencode' | 'claude' | undefined,
   message: string,
-  options: { model?: string; description?: string } = {},
+  options: { model?: string; description?: string; onExit?: () => void } = {},
 ): Promise<boolean> {
   if (!agent) {
     log('No agent specified in schedule, skipping trigger');
@@ -165,7 +167,7 @@ ${message}`;
 
       log(`Triggering OpenCode: ${opencodePath} ${finalArgs.join(' ').substring(0, 50)}...`);
 
-      spawnSupervisedChild(opencodePath, finalArgs, 'opencode');
+      spawnSupervisedChild(opencodePath, finalArgs, 'opencode', options.onExit);
 
       return true;
     } else {
@@ -174,7 +176,7 @@ ${message}`;
 
       log(`Triggering Claude Code: claude --print "..."`);
 
-      spawnSupervisedChild('claude', args, 'claude');
+      spawnSupervisedChild('claude', args, 'claude', options.onExit);
 
       return true;
     }
@@ -190,7 +192,12 @@ ${message}`;
  * wedge the daemon's scheduling (#25). The child runs in its own process
  * group; on timeout the whole group is killed and the daemon keeps running.
  */
-export function spawnSupervisedChild(command: string, args: string[], label: string) {
+export function spawnSupervisedChild(
+  command: string,
+  args: string[],
+  label: string,
+  onExit?: () => void,
+) {
   const childTimeoutMs = getChildTimeoutMs();
   const proc = spawn(command, args, {
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -229,6 +236,7 @@ export function spawnSupervisedChild(command: string, args: string[], label: str
   proc.on('exit', (code, signal) => {
     clearTimeout(killTimer);
     log(`[${label}] child exited (code=${code}, signal=${signal})`);
+    onExit?.();
   });
 
   return proc;
@@ -350,6 +358,8 @@ export interface DaemonOptions {
   indexerLoader?: () => Promise<{ indexEntityFile: (path: string) => Promise<void> }>;
   // Upper bound on how long shutdown waits for in-flight indexing (#31).
   shutdownIndexingWaitMs?: number;
+  // Records memory history; returns the reason when it could not.
+  takeSnapshot?: (trigger: string) => string | undefined;
 }
 
 export async function defaultBackgroundIndexing(
@@ -371,6 +381,10 @@ export async function defaultBackgroundIndexing(
 
 export class MacrodataLocalDaemon {
   private cronJobs: Map<string, Cron> = new Map();
+  // The definition each running job was started from, to spot edited reminders.
+  private startedFrom: Map<string, string> = new Map();
+  private history: HistoryRecorder;
+  private historyWatcher: ReturnType<typeof watch> | null = null;
   private watcher: ReturnType<typeof watch> | null = null;
   private schedulesWatcher: ReturnType<typeof watch> | null = null;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
@@ -384,6 +398,10 @@ export class MacrodataLocalDaemon {
     this.backgroundIndexing = options.backgroundIndexing ?? defaultBackgroundIndexing;
     this.indexerLoader = options.indexerLoader ?? loadIndexer;
     this.shutdownIndexingWaitMs = options.shutdownIndexingWaitMs ?? 5000;
+    this.history = new HistoryRecorder(
+      options.takeSnapshot ?? ((trigger) => trySnapshot(getStateRoot(), trigger)),
+      logError,
+    );
   }
 
   async start() {
@@ -443,8 +461,23 @@ export class MacrodataLocalDaemon {
     // Heartbeat lets the plugin detect a dead/stale daemon and restart it
     this.startHeartbeat();
 
+    // Catch edits made while the daemon was down, then record new ones
+    this.watchHistory();
+    this.history.record('daemon start');
+
     // Keep process alive
     log('Daemon running');
+  }
+
+  private watchHistory() {
+    this.historyWatcher = watch(
+      HISTORY_FOLDERS.map((folder) => join(getStateRoot(), folder)),
+      { ignoreInitial: true, followSymlinks: false },
+    );
+    this.historyWatcher.on('all', () => this.history.touch());
+    this.historyWatcher.on('error', (err) => {
+      logError(`History watcher error: ${String(err)}`);
+    });
   }
 
   private startHeartbeat() {
@@ -544,7 +577,8 @@ export class MacrodataLocalDaemon {
     for (const schedule of schedules) {
       if (currentIds.has(schedule.id)) {
         currentIds.delete(schedule.id);
-        continue;
+        if (this.startedFrom.get(schedule.id) === JSON.stringify(schedule)) continue;
+        this.stopJob(schedule.id);
       }
       this.scheduleFor(schedule);
     }
@@ -567,6 +601,7 @@ export class MacrodataLocalDaemon {
         void this.fireSchedule(schedule);
       });
       this.cronJobs.set(schedule.id, job);
+      this.startedFrom.set(schedule.id, JSON.stringify(schedule));
       log(`Started cron job: ${schedule.id} (${schedule.expression})`);
     } catch (err) {
       logError(`Failed to start cron job ${schedule.id}: ${String(err)}`);
@@ -582,6 +617,7 @@ export class MacrodataLocalDaemon {
         this.removeSchedule(schedule.id);
       });
       this.cronJobs.set(schedule.id, job);
+      this.startedFrom.set(schedule.id, JSON.stringify(schedule));
       log(`Scheduled one-shot: ${schedule.id} at ${schedule.expression}`);
     } catch (err) {
       log(`Failed to schedule one-shot ${schedule.id}: ${String(err)}`);
@@ -590,11 +626,13 @@ export class MacrodataLocalDaemon {
 
   async fireSchedule(schedule: Schedule) {
     log(`Firing schedule: ${schedule.id} - ${schedule.description}`);
+    this.history.record(`before ${schedule.id}`);
 
     // Trigger the agent specified in the schedule
     const triggered = await triggerAgent(schedule.agent, schedule.payload, {
       model: schedule.model,
       description: schedule.description,
+      onExit: () => this.history.record(`after ${schedule.id}`),
     });
 
     if (triggered) {
@@ -721,6 +759,7 @@ export class MacrodataLocalDaemon {
       void this.schedulesWatcher.close();
       this.schedulesWatcher = null;
     }
+    void this.historyWatcher?.close();
 
     // Stop all cron jobs
     for (const [, job] of this.cronJobs) {
@@ -735,6 +774,8 @@ export class MacrodataLocalDaemon {
     this.loadAndStartSchedules();
     this.watchRemindersDir();
     this.startFileWatcher();
+    this.watchHistory();
+    this.history.record('daemon reload');
 
     log('Reload complete');
   }
@@ -763,6 +804,8 @@ export class MacrodataLocalDaemon {
       void this.schedulesWatcher.close();
       this.schedulesWatcher = null;
     }
+    void this.historyWatcher?.close();
+    this.history.stop();
 
     // Clean up PID file
     try {
@@ -800,6 +843,11 @@ export class MacrodataLocalDaemon {
   /** Test-only accessor: number of active cron jobs. */
   get jobCount(): number {
     return this.cronJobs.size;
+  }
+
+  /** Test-only accessor: the history watcher, for error injection. */
+  get memoryWatcher(): ReturnType<typeof watch> | null {
+    return this.historyWatcher;
   }
 
   /** Test-only accessor: the reminders-directory watcher, for error injection. */

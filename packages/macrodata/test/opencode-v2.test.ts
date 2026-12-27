@@ -18,7 +18,10 @@ import { fileURLToPath } from 'url';
 const spawnMock = vi.fn((..._args: unknown[]) => ({ unref: () => {} }));
 let fakeHome: string;
 
-vi.mock('child_process', () => ({ spawn: (...a: unknown[]) => spawnMock(...a) }));
+vi.mock('child_process', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('child_process')>()),
+  spawn: (...a: unknown[]) => spawnMock(...a),
+}));
 vi.mock('os', async (importOriginal) => {
   const actual = await importOriginal<typeof import('os')>();
   return { ...actual, homedir: () => fakeHome };
@@ -158,19 +161,23 @@ describe('setup(ctx)', () => {
     expect(spawnMock).toHaveBeenCalledTimes(1);
     expect([...hooks.keys()].sort()).toEqual(['compaction', 'context', 'prompt']);
     expect(tools.map((t) => t.name).sort()).toEqual([
+      'macrodata_clear_history',
       'macrodata_get_memory_index_stats',
       'macrodata_get_recent_journal',
       'macrodata_get_recent_summaries',
       'macrodata_get_related',
+      'macrodata_history',
       'macrodata_list_reminders',
       'macrodata_log_journal',
       'macrodata_rebuild_memory_index',
       'macrodata_remove_reminder',
+      'macrodata_restore',
       'macrodata_save_conversation_summary',
       'macrodata_schedule_once',
       'macrodata_schedule_reminder',
       'macrodata_search_conversations',
       'macrodata_search_memory',
+      'macrodata_undo',
     ]);
     expect(skills.map((s) => s.id).sort()).toEqual([
       'macrodata-distill',
@@ -360,6 +367,9 @@ describe('mdr rpc and injection metrics', () => {
     expect(rpc.id).toBe('mdr');
     expect(Object.keys(rpc.handlers ?? {}).sort()).toEqual([
       'health',
+      'history',
+      'historyDiff',
+      'revert',
       'search',
       'session',
       'stats',
@@ -462,6 +472,30 @@ describe('mdr rpc and injection metrics', () => {
       delete process.env.MACRODATA_CONFIG_PATH;
       resetEmbeddingConfigCache();
     }
+  });
+
+  test('history handlers list, diff and revert a change', async () => {
+    process.env.MACRODATA_HISTORY = '';
+    const { snapshot } = await import('../src/history.js');
+    const { ctx, rpc } = makeV2Ctx();
+    await plugin.setup(ctx as never);
+    const file = join(stateRoot, 'state', 'today.md');
+    writeFileSync(file, 'good\n');
+    snapshot(stateRoot, 'first');
+    writeFileSync(file, 'bad\n');
+    snapshot(stateRoot, 'second');
+
+    const h = rpc.handlers!;
+    const out = (await h.history({}, rpcContext)) as { changes: { id: string }[] };
+    const pick = { id: out.changes[0].id, file: 'state/today.md' };
+    expect(await h.historyDiff(pick, rpcContext)).toMatchObject({
+      diff: expect.stringContaining('-good\n+bad'),
+    });
+    expect(await h.revert(pick, rpcContext)).toEqual({});
+    expect(readFileSync(file, 'utf-8')).toBe('good\n');
+    expect(await h.revert({ id: 'nope', file: 'state/today.md' }, rpcContext)).toMatchObject({
+      data: { component: 'history' },
+    });
   });
 
   test('handlers read daemon health, stats, session metrics and search', async () => {
