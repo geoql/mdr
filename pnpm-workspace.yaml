@@ -75,7 +75,7 @@ catalogs:
     '@opencode/theme': 2.6.7
     '@opentui/core': 0.9.19
     '@opentui/solid': 0.9.19
-    solid-js: ^1.9.21
+    solid-js: ^2.0.6
     chokidar: ^6.0.1
     croner: ^11.2.1
     vectra: ^0.15.0
