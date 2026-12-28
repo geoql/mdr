@@ -1,4 +1,15 @@
 import tailwindcss from '@tailwindcss/vite';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const { version: mdrVersion } = JSON.parse(
+  readFileSync(
+    fileURLToPath(
+      new URL('../../packages/macrodata/package.json', import.meta.url),
+    ),
+    'utf8',
+  ),
+) as { version: string };
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-05-26',
@@ -114,6 +125,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       baseUrl: process.env.NUXT_PUBLIC_BASE_URL || 'https://mdr.geoql.in',
+      mdrVersion,
     },
   },
 
