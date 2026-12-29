@@ -27,6 +27,7 @@ import {
 import { join, basename } from 'path';
 import { Cron } from 'croner';
 import { spawn, execSync } from 'child_process';
+import { DatabaseSync } from 'node:sqlite';
 import {
   getStateRoot,
   getEntitiesDir,
@@ -76,6 +77,29 @@ export function getDaemonDir() {
 
 export function getPidFile() {
   return join(getDaemonDir(), '.daemon.pid');
+}
+
+export function getLockFile() {
+  return join(getDaemonDir(), '.daemon.lock');
+}
+
+const SQLITE_BUSY = 5;
+
+/**
+ * Take the lock that lets one daemon run per state root, or return null when
+ * another daemon holds it. The system releases it when the process ends, even
+ * after a crash, so unlike a PID file it cannot be left behind.
+ */
+export function acquireDaemonLock(): DatabaseSync | null {
+  const lock = new DatabaseSync(getLockFile());
+  try {
+    lock.exec('BEGIN EXCLUSIVE');
+    return lock;
+  } catch (err) {
+    lock.close();
+    if ((err as { errcode?: number }).errcode === SQLITE_BUSY) return null;
+    throw err;
+  }
 }
 
 export function getLogFile() {
@@ -400,6 +424,8 @@ export class MacrodataLocalDaemon {
   private schedulesWatcher: ReturnType<typeof watch> | null = null;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private shouldRun = true;
+  // Held while the daemon runs; closing it lets another daemon start.
+  private lock: DatabaseSync | null = null;
   private backgroundIndexing: () => Promise<void>;
   private indexerLoader: () => Promise<{ indexEntityFile: (path: string) => Promise<void> }>;
   private indexingPromise: Promise<void> | null = null;
@@ -421,6 +447,14 @@ export class MacrodataLocalDaemon {
 
     // Check if already running
     ensureDirectories();
+    this.lock = acquireDaemonLock();
+    if (!this.lock) {
+      log('Daemon already running (lock is held), exiting');
+      process.exit(0);
+      return;
+    }
+
+    // Versions before the lock existed are only visible through the PID file.
     const pidFile = getPidFile();
     if (existsSync(pidFile)) {
       const existingPid = readFileSync(pidFile, 'utf-8').trim();
@@ -434,13 +468,14 @@ export class MacrodataLocalDaemon {
       }
     }
 
-    // Write PID file
-    writeFileSync(pidFile, process.pid.toString());
-
     // Set up signal handlers
     process.on('SIGTERM', () => this.shutdown('SIGTERM'));
     process.on('SIGINT', () => this.shutdown('SIGINT'));
     process.on('SIGHUP', () => this.reload());
+
+    // Written after the handlers: the hooks send SIGHUP as soon as this file
+    // exists, and without a handler that signal ends the process.
+    writeFileSync(pidFile, process.pid.toString());
 
     // The daemon must be hard to stop: a failed child, watcher error, or
     // rejected background promise should be logged, never fatal (#25).
@@ -822,6 +857,9 @@ export class MacrodataLocalDaemon {
     }
     void this.historyWatcher?.close();
     this.history.stop();
+
+    this.lock?.close();
+    this.lock = null;
 
     // Clean up PID file
     try {

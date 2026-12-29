@@ -46,6 +46,8 @@ import * as daemon from '~/daemon';
 
 const {
   getDaemonDir,
+  acquireDaemonLock,
+  getLockFile,
   getPidFile,
   getLogFile,
   getPendingContext,
@@ -563,6 +565,29 @@ describe('MacrodataLocalDaemon', () => {
     expect(readLog()).toContain('already running');
     expect(exitSpy).toHaveBeenCalledWith(0);
     detachSignalHandlers();
+  });
+
+  test('start exits when another daemon holds the lock, until that one stops', async () => {
+    const first = new MacrodataLocalDaemon({ backgroundIndexing: noopIndexing });
+    await first.start();
+    rmSync(getPidFile());
+
+    const second = new MacrodataLocalDaemon({ backgroundIndexing: noopIndexing });
+    await second.start();
+    expect(readLog()).toContain('Daemon already running (lock is held), exiting');
+    expect(exitSpy).toHaveBeenCalledWith(0);
+    expect(second.jobCount).toBe(0);
+    expect(existsSync(getPidFile())).toBe(false);
+
+    first.shutdown('SIGTERM');
+    const lock = acquireDaemonLock();
+    expect(lock).not.toBeNull();
+    lock?.close();
+  });
+
+  test('a lock file that cannot be used is an error, not a running daemon', () => {
+    writeFileSync(getLockFile(), 'this is not a database, but it is long enough to be read as one');
+    expect(() => acquireDaemonLock()).toThrow(/not a database/);
   });
 
   test('start clears a stale PID file and continues', async () => {
