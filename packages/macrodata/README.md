@@ -91,6 +91,8 @@ On OpenCode 2 the bundled skills register through the host (`ctx.skill.transform
 /plugin install refiner@mdr
 ```
 
+Needs Node 26 or newer. The first session downloads the plugin's packages (about 1 GB on disk), which can take a few minutes. Memory tools are missing until that finishes. Then run `/mcp` and reconnect `macrodata`, or start a new session.
+
 ### Share memory with your browser
 
 Your coding agent and your browser can share one memory, stored on your computer. The [Aside](https://aside.com) browser can connect in two ways. You can use both.
