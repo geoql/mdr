@@ -25,6 +25,7 @@
 import { existsSync, readFileSync } from 'fs';
 import { homedir } from 'os';
 import { join } from 'path';
+import { setTimeout as sleep } from 'timers/promises';
 import type { FeatureExtractionPipeline } from '@huggingface/transformers';
 
 export interface RemoteEmbeddingConfig {
@@ -173,6 +174,24 @@ export function resolveLocalEmbeddingDevice(): 'auto' | undefined {
   return isBunRuntime() ? 'auto' : undefined;
 }
 
+// Outside the package folder: each update installs into a new folder, which
+// would otherwise download the model again.
+const MODEL_CACHE_DIR = join(homedir(), '.cache', 'macrodata', 'models');
+
+const RETRY_DELAYS_MS = [1000, 3000];
+
+async function withRetries<T>(load: () => Promise<T>): Promise<T> {
+  for (const delay of RETRY_DELAYS_MS) {
+    try {
+      return await load();
+    } catch (err) {
+      console.error(`[Embeddings] Model load failed, trying again: ${String(err)}`);
+      await sleep(delay);
+    }
+  }
+  return load();
+}
+
 /**
  * Get or create the local embedding pipeline
  * Uses all-MiniLM-L6-v2 – good balance of quality and speed
@@ -191,11 +210,14 @@ async function getEmbeddingPipeline(): Promise<FeatureExtractionPipeline> {
     await ensureBunSafeOnnxRuntime();
     const { pipeline } = await import('@huggingface/transformers');
     const device = resolveLocalEmbeddingDevice();
-    return pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2', {
-      // Use quantized model for faster loading
-      dtype: 'q8',
-      ...(device ? { device } : {}),
-    });
+    return withRetries(() =>
+      pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2', {
+        // Use quantized model for faster loading
+        dtype: 'q8',
+        cache_dir: MODEL_CACHE_DIR,
+        ...(device ? { device } : {}),
+      }),
+    );
   })();
 
   try {
