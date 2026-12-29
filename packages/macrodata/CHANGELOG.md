@@ -58,6 +58,13 @@ Forked from upstream at commit
 
 <!-- fork marker — everything below is the upstream ascorbic/macrodata changelog -->
 
+## [1.4.1](https://github.com/geoql/mdr/compare/v1.4.0...v1.4.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* keep the search model across updates and retry its download ([#229](https://github.com/geoql/mdr/issues/229)) ([f8aa9ee](https://github.com/geoql/mdr/commit/f8aa9ee0f8e302c558a4a9303a28b6ddaf7f32dd))
+
 ## [1.4.0](https://github.com/geoql/mdr/compare/v1.3.2...v1.4.0) (2026-12-29)
 
 
