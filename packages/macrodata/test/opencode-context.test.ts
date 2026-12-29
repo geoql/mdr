@@ -84,12 +84,18 @@ describe('consumePendingContext', () => {
 describe('initializeStateRoot', () => {
   test('creates the full directory tree', () => {
     initializeStateRoot();
-    for (const d of ['state', 'journal', 'entities/people', 'entities/projects', 'topics']) {
+    for (const d of [
+      'state',
+      'journal',
+      'entities/people',
+      'entities/projects',
+      'entities/topics',
+    ]) {
       expect(existsSync(join(root, d))).toBe(true);
     }
     // Second call is a no-op (dirs already exist).
     initializeStateRoot();
-    expect(existsSync(join(root, 'topics'))).toBe(true);
+    expect(existsSync(join(root, 'entities', 'topics'))).toBe(true);
   });
 });
 

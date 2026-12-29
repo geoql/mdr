@@ -7,7 +7,7 @@
 import { existsSync, appendFileSync, mkdirSync, readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 import { getStateRoot } from './context.js';
-import { indexJournalEntry } from './search.js';
+import { indexJournalEntry } from '../src/indexer.js';
 import { logger } from './logger.js';
 
 interface JournalEntry {

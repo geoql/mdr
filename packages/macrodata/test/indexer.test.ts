@@ -242,18 +242,28 @@ Kubernetes, Docker, CI/CD pipelines.
       expect(results.length).toBeGreaterThan(0);
     });
 
-    test('skips a file whose path has no known entity type', async () => {
-      const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      await indexer!.indexEntityFile(join(ctx.root, 'loose', 'unknown.md'));
-      expect(errSpy.mock.calls.map((c) => String(c[0])).join('')).toContain('Unknown entity type');
-      errSpy.mockRestore();
+    test('rejects a file outside the memory folders', async () => {
+      await expect(indexer!.indexEntityFile(join(ctx.root, 'loose', 'x.md'))).rejects.toThrow(
+        'Not a person, project or topic file',
+      );
     });
 
-    test('logs a read failure for a missing entity file', async () => {
-      const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      await indexer!.indexEntityFile(join(ctx.entitiesDir, 'people', 'ghost.md'));
-      expect(errSpy.mock.calls.map((c) => String(c[0])).join('')).toContain('Failed to index');
-      errSpy.mockRestore();
+    test('removes the entries of a deleted section and a deleted file', async () => {
+      const filePath = join(ctx.entitiesDir, 'projects', 'shop.md');
+      addEntityFile(ctx, 'projects', 'shop', '## Keep\n\nstays\n\n## Drop\n\ngoes away');
+      addEntityFile(ctx, 'projects', 'other', '## Other\n\nuntouched');
+      await indexer!.rebuildIndex();
+      const sections = async () =>
+        (await indexer!.searchMemory('shop', { limit: 10 })).map((r) => r.section).sort();
+      expect(await sections()).toEqual(['Drop', 'Keep', 'Other']);
+
+      writeFileSync(filePath, '## Keep\n\nstays');
+      await indexer!.indexEntityFile(filePath);
+      expect(await sections()).toEqual(['Keep', 'Other']);
+
+      rmSync(filePath);
+      await indexer!.indexEntityFile(filePath);
+      expect(await sections()).toEqual(['Other']);
     });
 
     test('indexes only sections with content, skipping empty ones', async () => {
@@ -333,12 +343,14 @@ Kubernetes, Docker, CI/CD pipelines.
       const raw = mkdtempSync(join(tmpdir(), 'macrodata-noidx-'));
       const prev = process.env.MACRODATA_ROOT;
       process.env.MACRODATA_ROOT = raw;
-      await indexer!.indexItem({
-        id: 'solo',
-        type: 'journal',
-        content: 'a lonely item with no section or timestamp',
-        source: 'test',
-      });
+      await indexer!.indexItems([
+        {
+          id: 'solo',
+          type: 'journal',
+          content: 'a lonely item with no section or timestamp',
+          source: 'test',
+        },
+      ]);
       expect((await indexer!.getIndexStats()).itemCount).toBe(1);
       rmSync(raw, { recursive: true, force: true });
       process.env.MACRODATA_ROOT = prev;
@@ -408,16 +420,18 @@ Kubernetes, Docker, CI/CD pipelines.
     });
   });
 
-  describe('indexItem with section metadata', () => {
+  describe('indexItems with section metadata', () => {
     test('stores the section field on the indexed item', async () => {
-      await indexer!.indexItem({
-        id: 'sec',
-        type: 'project',
-        content: 'content that mentions kubernetes clusters',
-        source: 's',
-        section: 'Infra',
-        timestamp: '2025-03-03T00:00:00Z',
-      });
+      await indexer!.indexItems([
+        {
+          id: 'sec',
+          type: 'project',
+          content: 'content that mentions kubernetes clusters',
+          source: 's',
+          section: 'Infra',
+          timestamp: '2025-03-03T00:00:00Z',
+        },
+      ]);
       const results = await indexer!.searchMemory('kubernetes clusters', { limit: 5 });
       expect(results[0].section).toBe('Infra');
     });
@@ -433,6 +447,98 @@ Kubernetes, Docker, CI/CD pipelines.
       });
       // Entity results carry no timestamp, so the since filter must keep them.
       expect(results.length).toBeGreaterThan(0);
+    });
+  });
+
+  describe('topics', () => {
+    const writeTopic = (dir: string, name: string, body: string) => {
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, `${name}.md`), body);
+    };
+
+    test('finds topics in entities/topics and in the older topics folder', async () => {
+      writeTopic(join(ctx.entitiesDir, 'topics'), 'rust', '## Rust\n\nsystems language');
+      writeTopic(join(ctx.root, 'topics'), 'rust', 'older notes on the borrow checker');
+      await indexer!.rebuildIndex();
+      const results = await indexer!.searchMemory('rust', { type: 'topic' });
+      expect(results.map((r) => r.source).sort()).toEqual([
+        'entities/topics/rust.md',
+        'topics/rust.md',
+      ]);
+    });
+
+    test('a type filter finds a topic that ranks below many journal entries', async () => {
+      for (let i = 0; i < 12; i++) {
+        addJournalEntry(
+          ctx,
+          'sourdough',
+          `sourdough bread baking note ${i}`,
+          new Date(2025, 0, i + 1),
+        );
+      }
+      writeTopic(join(ctx.entitiesDir, 'topics'), 'tax', 'income tax filing deadlines');
+      await indexer!.rebuildIndex();
+      const results = await indexer!.searchMemory('sourdough bread', { type: 'topic', limit: 1 });
+      expect(results.map((r) => r.source)).toEqual(['entities/topics/tax.md']);
+    });
+  });
+
+  describe('matching the index to the files', () => {
+    const entry = (content: string, timestamp?: string) => ({ topic: 't', content, timestamp });
+    const writeJournal = (...entries: object[]) =>
+      writeFileSync(
+        join(ctx.journalDir, '2025-05-05.jsonl'),
+        entries.map((e) => JSON.stringify(e)).join('\n') + '\n',
+      );
+
+    test.each(['rebuildIndex', 'syncIndex'] as const)(
+      '%s drops entries whose file is gone',
+      async (method) => {
+        addEntityFile(ctx, 'people', 'gone', 'left the team');
+        await indexer!.rebuildIndex();
+        rmSync(join(ctx.entitiesDir, 'people', 'gone.md'));
+        expect(await indexer![method]()).toEqual({ itemCount: 0 });
+        expect(await indexer!.getIndexStats()).toEqual({ itemCount: 0 });
+      },
+    );
+
+    test('a journal entry indexed when logged is not stored twice by a rebuild', async () => {
+      const logged = { topic: 't', content: 'once', timestamp: '2025-05-05T00:00:00.000Z' };
+      await indexer!.indexJournalEntry(logged);
+      writeJournal(logged);
+      await indexer!.rebuildIndex();
+      expect(await indexer!.getIndexStats()).toEqual({ itemCount: 1 });
+    });
+
+    test('keeps journal entries that share a timestamp or have none', async () => {
+      const time = '2025-05-05T00:00:00.000Z';
+      writeJournal(entry('a', time), entry('b', time), entry('c'), entry('d'));
+      await indexer!.syncIndex();
+      await indexer!.syncIndex();
+      expect(await indexer!.getIndexStats()).toEqual({ itemCount: 4 });
+    });
+
+    test('keeps an entry logged while the files were being read', async () => {
+      await indexer!.indexJournalEntry({
+        topic: 't',
+        content: 'from another process',
+        timestamp: '2999-01-01T00:00:00.000Z',
+      });
+      await indexer!.syncIndex();
+      expect(await indexer!.getIndexStats()).toEqual({ itemCount: 1 });
+    });
+
+    test('keeps every entry when several are logged at once', async () => {
+      await Promise.all(
+        [1, 2, 3, 4].map((n) =>
+          indexer!.indexJournalEntry({
+            topic: 't',
+            content: `entry ${n}`,
+            timestamp: `2025-05-05T00:00:0${n}.000Z`,
+          }),
+        ),
+      );
+      expect(await indexer!.getIndexStats()).toEqual({ itemCount: 4 });
     });
   });
 });

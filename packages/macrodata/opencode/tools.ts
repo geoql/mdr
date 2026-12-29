@@ -14,7 +14,7 @@ import {
   getRecentSummaries,
   saveConversationSummary,
 } from './journal.js';
-import { searchMemory, rebuildMemoryIndex, getMemoryIndexStats } from './search.js';
+import { searchMemory, rebuildIndex, getIndexStats } from '../src/indexer.js';
 import {
   searchConversations,
   rebuildConversationIndex,
@@ -177,7 +177,7 @@ export const getRecentSummariesTool = tool({
 
 export const searchMemoryTool = tool({
   description:
-    'Semantic search over your history - journal, state files, projects, people. Use to find relevant context.',
+    'Semantic search over your history - journal, projects, people, topics. Use to find relevant context.',
   args: {
     query: tool.schema.string().describe('Natural language query to search for'),
     type: tool.schema
@@ -269,8 +269,8 @@ export const rebuildMemoryIndexTool = tool({
   args: {},
   async execute() {
     // Rebuild memory index synchronously (fast)
-    await rebuildMemoryIndex();
-    const memoryStats = await getMemoryIndexStats();
+    await rebuildIndex();
+    const memoryStats = await getIndexStats();
 
     // Rebuild conversation index in background (slow - thousands of exchanges)
     rebuildConversationIndex()
@@ -291,7 +291,7 @@ export const getMemoryIndexStatsTool = tool({
   description: 'Get statistics about the memory index',
   args: {},
   async execute() {
-    const memoryStats = await getMemoryIndexStats();
+    const memoryStats = await getIndexStats();
     const convStats = await getConversationIndexStats();
 
     return JSON.stringify({

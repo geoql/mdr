@@ -37,7 +37,7 @@ import { Mdr } from './rpc.js';
 import { createHandlers } from './rpc-handlers.js';
 import { createStatsReader, readHealth } from './status.js';
 import { diffChange, listHistory, readHistoryStatus, restoreFile } from '../src/history.js';
-import { getMemoryIndexStats, searchMemory } from './search.js';
+import { getIndexStats, searchMemory } from '../src/indexer.js';
 import { getConversationIndexStats, searchConversations } from './conversations.js';
 import { getRemoteEmbeddingConfig } from '../src/embeddings.js';
 
@@ -300,7 +300,7 @@ async function setup(ctx: Context): Promise<() => void> {
     set: (key, value) => ctx.storage.set(key, value),
   });
   const readStats = createStatsReader({
-    memoryCount: async () => (await getMemoryIndexStats()).itemCount,
+    memoryCount: async () => (await getIndexStats()).itemCount,
     conversationCount: async () => (await getConversationIndexStats()).exchangeCount,
     journalDir: () => join(getStateRoot(), 'journal'),
     now: () => Date.now(),

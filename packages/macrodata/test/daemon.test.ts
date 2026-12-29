@@ -417,12 +417,28 @@ describe('defaultBackgroundIndexing', () => {
     const preloadModel = vi.fn().mockResolvedValue(undefined);
     const updateAll = vi.fn().mockResolvedValue(undefined);
     await defaultBackgroundIndexing({
-      loadIndexer: async () => ({ preloadModel }),
+      loadIndexer: async () => ({ preloadModel, syncIndex: async () => ({ itemCount: 7 }) }),
       updateAll,
     });
     expect(preloadModel).toHaveBeenCalledTimes(1);
     expect(updateAll).toHaveBeenCalledTimes(1);
     expect(readLog()).toContain('Embedding model preloaded');
+    expect(readLog()).toContain('Memory index matches the files (7 items)');
+  });
+
+  test('still refreshes conversations when the memory index sync fails', async () => {
+    const updateAll = vi.fn().mockResolvedValue(undefined);
+    await defaultBackgroundIndexing({
+      loadIndexer: async () => ({
+        preloadModel: async () => {},
+        syncIndex: async () => {
+          throw new Error('sync boom');
+        },
+      }),
+      updateAll,
+    });
+    expect(updateAll).toHaveBeenCalledTimes(1);
+    expect(readLog()).toContain('Memory index sync failed: Error: sync boom');
   });
 });
 
@@ -1067,12 +1083,41 @@ describe('MacrodataLocalDaemon', () => {
 
     d.onWatchedFileEvent('add', join(ctx.stateDir, 'note.txt'));
     d.onWatchedFileEvent('unlink', join(ctx.stateDir, 'today.md'));
+    d.onWatchedFileEvent('addDir', join(ctx.entitiesDir, 'projects', 'folder.md'));
     expect(readLog()).not.toContain('File ');
 
     // A watched .md outside both state and entities logs but writes no context.
     d.onWatchedFileEvent('add', join(ctx.root, 'elsewhere', 'stray.md'));
     expect(readLog()).toContain('File add');
     expect(existsSync(getPendingContext())).toBe(false);
+  });
+
+  test('onWatchedFileEvent queues topic files and deleted entity files without a notice', async () => {
+    const indexed: string[] = [];
+    const d = new MacrodataLocalDaemon({
+      backgroundIndexing: noopIndexing,
+      indexerLoader: async () => ({
+        indexEntityFile: async (p: string) => {
+          indexed.push(p);
+        },
+      }),
+    });
+    const topic = join(ctx.root, 'topics', 'maps.md');
+    const deleted = join(ctx.entitiesDir, 'people', 'gone.md');
+    d.onWatchedFileEvent('change', topic);
+    d.onWatchedFileEvent('unlink', deleted);
+    await d.processReindexQueue();
+    expect(indexed).toEqual([topic, deleted]);
+    expect(existsSync(getPendingContext())).toBe(false);
+    d.shutdown('SIGTERM');
+  });
+
+  test('onWatchedFileEvent ignores a deleted state file and a folder named like a note', () => {
+    const d = new MacrodataLocalDaemon({ backgroundIndexing: noopIndexing });
+    d.onWatchedFileEvent('unlink', join(ctx.stateDir, 'today.md'));
+    d.onWatchedFileEvent('addDir', join(ctx.entitiesDir, 'projects', 'folder.md'));
+    expect(existsSync(getPendingContext())).toBe(false);
+    d.shutdown('SIGTERM');
   });
 
   test('reload restarts watchers and schedules', async () => {
@@ -1207,11 +1252,13 @@ describe('MacrodataLocalDaemon watchers', () => {
     expect(await waitForLog('beta.md')).toBe(true);
     expect(readFileSync(getPendingContext(), 'utf-8')).toContain('type="entity"');
 
-    // A non add/change event (unlink) on a watched .md file is ignored.
-    const logBefore = readLog().length;
+    // Deleting an entity file reindexes it, so its entries leave the index.
+    const reindexed = /✓ beta\.md/g;
+    const countReindexed = () => readLog().match(reindexed)?.length ?? 0;
+    await waitFor(() => countReindexed() === 1, 8000);
     rmSync(join(ctx.entitiesDir, 'projects', 'beta.md'));
-    await new Promise((r) => setTimeout(r, 400));
-    expect(readLog().slice(logBefore)).not.toContain('File unlink');
+    await waitFor(() => countReindexed() === 2, 8000);
+    expect(countReindexed()).toBe(2);
   }, 20000);
 });
 

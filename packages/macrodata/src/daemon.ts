@@ -33,6 +33,7 @@ import {
   getJournalDir,
   getIndexDir,
   getRemindersDir,
+  getTopicsDir,
 } from './config.js';
 import { HISTORY_FOLDERS, trySnapshot } from './history.js';
 import { HistoryRecorder } from './history-recorder.js';
@@ -253,6 +254,7 @@ export function ensureDirectories() {
     getRemindersDir(),
     join(entitiesDir, 'people'),
     join(entitiesDir, 'projects'),
+    join(entitiesDir, 'topics'),
   ];
   for (const dir of dirs) {
     if (!existsSync(dir)) {
@@ -364,7 +366,10 @@ export interface DaemonOptions {
 
 export async function defaultBackgroundIndexing(
   deps: {
-    loadIndexer?: () => Promise<{ preloadModel: () => Promise<void> }>;
+    loadIndexer?: () => Promise<{
+      preloadModel: () => Promise<void>;
+      syncIndex: () => Promise<{ itemCount: number }>;
+    }>;
     updateAll?: typeof updateAllConversationIndexes;
   } = {},
 ): Promise<void> {
@@ -376,6 +381,12 @@ export async function defaultBackgroundIndexing(
   const indexer = await load();
   await indexer.preloadModel();
   log('Embedding model preloaded');
+  try {
+    const { itemCount } = await indexer.syncIndex();
+    log(`Memory index matches the files (${itemCount} items)`);
+  } catch (err) {
+    logError(`Memory index sync failed: ${String(err)}`);
+  }
   await updateAll();
 }
 
@@ -667,8 +678,7 @@ export class MacrodataLocalDaemon {
     const entitiesDir = getEntitiesDir();
     const stateDir = join(stateRoot, 'state');
 
-    // Watch both state files and entities
-    this.watcher = watch([stateDir, entitiesDir], {
+    this.watcher = watch([stateDir, entitiesDir, getTopicsDir()], {
       ignoreInitial: true,
       persistent: true,
     });
@@ -680,18 +690,24 @@ export class MacrodataLocalDaemon {
 
   onWatchedFileEvent(event: string, path: string) {
     if (!path.endsWith('.md')) return;
-    if (event !== 'add' && event !== 'change') return;
-
-    log(`File ${event}: ${path}`);
+    if (event !== 'add' && event !== 'change' && event !== 'unlink') return;
 
     const stateDir = join(getStateRoot(), 'state');
     const entitiesDir = getEntitiesDir();
+    const isDeleted = event === 'unlink';
+    if (isDeleted && path.startsWith(stateDir)) return;
+
+    log(`File ${event}: ${path}`);
 
     if (path.startsWith(stateDir)) {
       this.injectStateFileDelta(path);
     } else if (path.startsWith(entitiesDir)) {
       const relative = path.slice(entitiesDir.length + 1);
-      writePendingContext(`<macrodata-update type="entity" file="${relative}" />`);
+      if (!isDeleted) {
+        writePendingContext(`<macrodata-update type="entity" file="${relative}" />`);
+      }
+      this.queueReindex(path);
+    } else if (path.startsWith(getTopicsDir())) {
       this.queueReindex(path);
     }
   }

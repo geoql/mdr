@@ -90,6 +90,7 @@ function ensureDirectories() {
     entitiesDir,
     join(entitiesDir, 'people'),
     join(entitiesDir, 'projects'),
+    join(entitiesDir, 'topics'),
     getJournalDir(),
     getIndexDir(),
   ];
@@ -265,11 +266,11 @@ export function createServer(): McpServer {
   // Tool: search_memory
   server.tool(
     'search_memory',
-    'Semantic search across journal entries and entity files. Returns ranked results.',
+    'Semantic search across journal entries and people, project and topic files. Returns ranked results.',
     {
       query: z.string().describe('Natural language search query'),
       type: z
-        .enum(['journal', 'person', 'project', 'all'])
+        .enum(['journal', 'person', 'project', 'topic', 'all'])
         .default('all')
         .describe('Filter by content type'),
       since: z.string().optional().describe('Only include items after this ISO date'),
@@ -363,7 +364,7 @@ export function createServer(): McpServer {
             // Run in background - don't wait
             rebuildConversationIndex()
               .then((result) =>
-                console.log(
+                console.error(
                   `[Macrodata] Conversation index rebuilt: ${result.exchangeCount} exchanges`,
                 ),
               )
@@ -382,7 +383,7 @@ export function createServer(): McpServer {
             // Incremental update - also background
             updateConversationIndex()
               .then((result) =>
-                console.log(
+                console.error(
                   `[Macrodata] Conversation index updated: ${result.filesUpdated} files (${result.skipped} skipped, total: ${result.exchangeCount})`,
                 ),
               )

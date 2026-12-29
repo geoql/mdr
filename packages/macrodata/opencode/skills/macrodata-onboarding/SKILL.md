@@ -55,7 +55,7 @@ Then create the directory structure:
 - `<root>/journal/`
 - `<root>/entities/people/`
 - `<root>/entities/projects/`
-- `<root>/topics/`
+- `<root>/entities/topics/`
 
 ### Phase 3: Human Profile
 

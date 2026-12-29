@@ -91,6 +91,24 @@ On OpenCode 2 the bundled skills register through the host (`ctx.skill.transform
 /plugin install refiner@mdr
 ```
 
+### Share memory with your browser
+
+Your coding agent and your browser can share one memory, stored on your computer. The [Aside](https://aside.com) browser can connect in two ways. You can use both.
+
+**Read the notes.** In Aside, open `Settings > Memories > Sources`, add a **Folder**, pick `~/.config/macrodata`, and set write access to **Never**. Aside then searches your Markdown notes. It uses its own index. With **Always allow**, Aside edits notes without asking and adds an `Aside/` folder.
+
+**Use the memory tools.** In Aside, open `Settings > Capabilities > MCPs > Add connector`, choose **Command**, and enter:
+
+```bash
+npx -y @geoql/mdr mcp
+```
+
+This adds journal search, new journal entries and reminders, so Aside can also write to memory. It needs Node 26 or newer. Reminders run while the mdr daemon is running, which OpenCode or Claude Code starts.
+
+The same command works in any app that starts local MCP servers. Set `MACRODATA_ROOT` if your memory is in another folder.
+
+When Aside uses a note, that text goes to the AI model Aside runs on. Keep passwords and keys out of memory.
+
 ## What it does
 
 Every session starts with context injection — identity, current projects, daily focus, and recent activity — so the agent knows who you are and what you're doing before you type anything.
@@ -111,15 +129,16 @@ packages/macrodata/
 │   ├── index.ts                 # Plugin entry: context injection + tools + daemon supervision
 │   ├── tools.ts                 # macrodata_* memory tools
 │   ├── context.ts               # State-file context builder
-│   ├── search.ts                # Semantic search over the memory index
 │   └── skills/                  # Distill, dreamtime, memory-maintenance, onboarding
 ├── src/                         # MCP server + shared core
 │   ├── index.ts                 # MCP server (server id: "macrodata")
+│   ├── cli.ts                   # `mdr` command
 │   ├── daemon.ts                # Scheduler / reminder logic
 │   ├── indexer.ts               # Vectra index management
 │   ├── embeddings.ts            # Local + optional remote embedding generation
 │   └── config.ts                # Root + config-path resolution
 └── bin/
+    ├── mdr.ts                   # `npx @geoql/mdr mcp`
     ├── macrodata-daemon.ts      # Background daemon entry point
     └── index-conversations.ts   # One-shot conversation indexer
 ```

@@ -14,7 +14,6 @@ import {
   getRecentSummaries,
   saveConversationSummary,
 } from '~~/opencode/journal';
-import { resetMemoryIndexForTests } from '~~/opencode/search';
 
 let root: string;
 let prevRoot: string | undefined;
@@ -29,7 +28,6 @@ beforeEach(() => {
   mkdirSync(join(root, '.index'), { recursive: true });
   prevRoot = process.env.MACRODATA_ROOT;
   process.env.MACRODATA_ROOT = root;
-  resetMemoryIndexForTests();
 });
 
 afterEach(() => {

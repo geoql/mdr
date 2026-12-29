@@ -1,22 +1,23 @@
 /**
  * Memory Indexer
  *
- * Manages the vector index for semantic search over:
- * - Journal entries
- * - People files
- * - Project files
+ * Manages the vector index for semantic search over the journal and the
+ * people, project and topic files. Shared by both hosts and the daemon.
  *
- * Uses Vectra for storage and embeddings.ts for vector generation.
+ * The index is opened fresh for every operation: the daemon and each agent
+ * session write to it from separate processes, so a cached copy would bring
+ * back entries another process already removed.
  */
 
-import { LocalIndex } from 'vectra';
-import { join, basename } from 'path';
-import { readFileSync, readdirSync, existsSync, mkdirSync } from 'fs';
-import { embed, embedBatch, embedQuery, preloadModel as preloadEmbeddings } from './embeddings.js';
-import { getIndexDir, getEntitiesDir, getJournalDir } from './config.js';
+import { LocalFileStorage, LocalIndex } from 'vectra';
+import { basename, dirname, join } from 'path';
+import { existsSync, readFileSync, readdirSync } from 'fs';
+import { rename } from 'fs/promises';
+import { embedBatch, embedQuery, preloadModel as preloadEmbeddings } from './embeddings.js';
+import { getEntitiesDir, getIndexDir, getJournalDir, getTopicsDir } from './config.js';
 
 // Item types for filtering
-export type MemoryItemType = 'journal' | 'person' | 'project';
+export type MemoryItemType = 'journal' | 'person' | 'project' | 'topic';
 
 export interface MemoryItem {
   id: string;
@@ -36,90 +37,101 @@ export interface SearchResult {
   score: number;
 }
 
-// Cached index instance with path tracking
-let index: LocalIndex | null = null;
-let indexPath: string | null = null;
+interface MemoryFolder {
+  type: MemoryItemType;
+  /** Prefix of the `source` shown in search results. */
+  source: string;
+  dir: () => string;
+}
 
-/**
- * Get or create the vector index
- * Re-creates if the configured path has changed
- */
-async function getIndex(): Promise<LocalIndex> {
-  const currentIndexDir = getIndexDir();
-  const currentIndexPath = join(currentIndexDir, 'vectors');
+const MEMORY_FOLDERS: readonly MemoryFolder[] = [
+  { type: 'person', source: 'people', dir: () => join(getEntitiesDir(), 'people') },
+  { type: 'project', source: 'projects', dir: () => join(getEntitiesDir(), 'projects') },
+  { type: 'topic', source: 'entities/topics', dir: () => join(getEntitiesDir(), 'topics') },
+  // Where topics lived before they moved under entities/.
+  { type: 'topic', source: 'topics', dir: getTopicsDir },
+];
 
-  // Invalidate cache if path changed
-  if (index && indexPath !== currentIndexPath) {
-    index = null;
-    indexPath = null;
+/** Replaces the index file in one step, so a reader never sees half a write. */
+class AtomicFileStorage extends LocalFileStorage {
+  override async upsertFile(filePath: string, content: Buffer | string): Promise<void> {
+    const partial = `${filePath}.${process.pid}.tmp`;
+    await super.upsertFile(partial, content);
+    await rename(partial, filePath);
   }
+}
 
-  if (index) return index;
-
-  // Ensure index directory exists
-  if (!existsSync(currentIndexDir)) {
-    mkdirSync(currentIndexDir, { recursive: true });
-  }
-
-  index = new LocalIndex(currentIndexPath);
-  indexPath = currentIndexPath;
-
-  // Create if doesn't exist
-  if (!(await index.isIndexCreated())) {
-    console.log('[Indexer] Creating new index...');
-    await index.createIndex();
-  }
-
+async function openIndex(): Promise<LocalIndex> {
+  const index = new LocalIndex(join(getIndexDir(), 'vectors'), undefined, new AtomicFileStorage());
+  if (!(await index.isIndexCreated())) await index.createIndex();
   return index;
 }
 
-/**
- * Add or update a single item in the index
- */
-export async function indexItem(item: MemoryItem): Promise<void> {
-  const idx = await getIndex();
-  const vector = await embed(item.content);
+// Writes from this process run one at a time, so none is lost.
+let lastWrite: Promise<unknown> = Promise.resolve();
 
-  const metadata: Record<string, string | number | boolean> = {
+function inWriteOrder<T>(write: () => Promise<T>): Promise<T> {
+  const result = lastWrite.then(write);
+  lastWrite = result.catch(() => undefined);
+  return result;
+}
+
+function toMetadata(item: MemoryItem): Record<string, string> {
+  return {
     type: item.type,
     content: item.content,
     source: item.source,
+    ...(item.section && { section: item.section }),
+    ...(item.timestamp && { timestamp: item.timestamp }),
   };
-  if (item.section) metadata.section = item.section;
-  if (item.timestamp) metadata.timestamp = item.timestamp;
+}
 
-  await idx.upsertItem({
-    id: item.id,
-    vector,
-    metadata,
+/**
+ * Store `items` and remove every other entry that `isReplaced` matches.
+ * Unchanged text keeps its vector unless `reembed` is set.
+ */
+function replaceItems(
+  items: MemoryItem[],
+  isReplaced: (metadata: Record<string, unknown>) => boolean,
+  reembed = false,
+): Promise<void> {
+  return inWriteOrder(async () => {
+    const vectors = new Map<unknown, number[]>();
+    if (!reembed) {
+      for (const stored of await (await openIndex()).listItems()) {
+        vectors.set(stored.metadata.content, stored.vector);
+      }
+    }
+    const newTexts = [...new Set(items.map((item) => item.content))].filter(
+      (text) => !vectors.has(text),
+    );
+    if (newTexts.length > 0) {
+      const embedded = await embedBatch(newTexts);
+      newTexts.forEach((text, i) => vectors.set(text, embedded[i]));
+    }
+
+    // Open again: another process may have written while the text was embedded.
+    const index = await openIndex();
+    const replaced = (await index.listItems()).filter((stored) => isReplaced(stored.metadata));
+    await index.beginUpdate();
+    await index.deleteItems([...replaced, ...items].map((item) => item.id));
+    for (const item of items) {
+      await index.insertItem({
+        id: item.id,
+        vector: vectors.get(item.content) as number[],
+        metadata: toMetadata(item),
+      });
+    }
+    await index.endUpdate();
   });
 }
 
 /**
- * Add or update multiple items (batched for efficiency)
+ * Add or update items
  */
 export async function indexItems(items: MemoryItem[]): Promise<void> {
   if (items.length === 0) return;
-
-  const idx = await getIndex();
-  const vectors = await embedBatch(items.map((i) => i.content));
-
-  for (let i = 0; i < items.length; i++) {
-    const item = items[i];
-    const metadata: Record<string, string | number | boolean> = {
-      type: item.type,
-      content: item.content,
-      source: item.source,
-    };
-    if (item.section) metadata.section = item.section;
-    if (item.timestamp) metadata.timestamp = item.timestamp;
-
-    await idx.upsertItem({
-      id: item.id,
-      vector: vectors[i],
-      metadata,
-    });
-  }
+  await replaceItems(items, () => false);
 }
 
 /**
@@ -134,167 +146,124 @@ export async function searchMemory(
   } = {},
 ): Promise<SearchResult[]> {
   const { limit = 5, type, since } = options;
-  const idx = await getIndex();
+  const index = await openIndex();
+  const itemCount = (await index.listItems()).length;
+  if (itemCount === 0) return [];
 
-  // Check if index has items
-  const stats = await idx.listItems();
-  if (stats.length === 0) {
-    console.log('[Indexer] Index is empty');
-    return [];
-  }
+  // Rank everything when filtering, or matches below the cut would be missed.
+  const ranked = await index.queryItems(
+    await embedQuery(query),
+    query,
+    type || since ? itemCount : limit,
+  );
 
-  const queryVector = await embedQuery(query);
-  const results = await idx.queryItems(queryVector, query, limit * 2);
+  return ranked
+    .map(({ item, score }) => ({
+      content: item.metadata.content as string,
+      source: item.metadata.source as string,
+      section: item.metadata.section as string | undefined,
+      timestamp: item.metadata.timestamp as string | undefined,
+      type: item.metadata.type as MemoryItemType,
+      score,
+    }))
+    .filter((result) => !type || result.type === type)
+    .filter((result) => !since || !result.timestamp || result.timestamp >= since)
+    .slice(0, limit);
+}
 
-  // Filter results if type or since specified
-  let filtered = results;
-  if (type || since) {
-    filtered = results.filter((item) => {
-      const meta = item.item.metadata as Record<string, unknown>;
-      if (type && meta.type !== type) return false;
-      if (since && meta.timestamp && (meta.timestamp as string) < since) return false;
-      return true;
+function listFiles(dir: string, extension: string): string[] {
+  return existsSync(dir) ? readdirSync(dir).filter((file) => file.endsWith(extension)) : [];
+}
+
+function parseJournal(): MemoryItem[] {
+  const items: MemoryItem[] = [];
+  const seen = new Set<string>();
+
+  for (const file of listFiles(getJournalDir(), '.jsonl')) {
+    const lines = readFileSync(join(getJournalDir(), file), 'utf-8').split('\n');
+    lines.forEach((line, i) => {
+      try {
+        const entry = JSON.parse(line);
+        // Same id as indexJournalEntry(), so an entry is never stored twice.
+        const byTime = `journal-${entry.timestamp}`;
+        const id = entry.timestamp && !seen.has(byTime) ? byTime : `journal-${file}-${i}`;
+        seen.add(id);
+        items.push({
+          id,
+          type: 'journal',
+          content: `[${entry.topic}] ${entry.content}`,
+          source: file,
+          timestamp: entry.timestamp,
+        });
+      } catch {
+        // Skip blank and malformed lines
+      }
     });
   }
 
-  return filtered.slice(0, limit).map((r) => {
-    const meta = r.item.metadata as Record<string, unknown>;
-    return {
-      content: meta.content as string,
-      source: meta.source as string,
-      section: meta.section as string | undefined,
-      timestamp: meta.timestamp as string | undefined,
-      type: meta.type as MemoryItemType,
-      score: r.score,
-    };
+  return items;
+}
+
+/** One item per `##` section, plus the text before the first one. */
+function parseMemoryFile(folder: MemoryFolder, file: string): MemoryItem[] {
+  const source = `${folder.source}/${file}`;
+  const [preamble, ...sections] = readFileSync(join(folder.dir(), file), 'utf-8').split(/^## /m);
+  const items: MemoryItem[] = [];
+
+  if (preamble.trim()) {
+    items.push({
+      id: `${source}#preamble`,
+      type: folder.type,
+      content: preamble.trim(),
+      source,
+      section: 'preamble',
+    });
+  }
+
+  sections.forEach((text, i) => {
+    const heading = text.split('\n')[0];
+    const body = text.slice(heading.length).trim();
+    if (!body) return;
+    items.push({
+      id: `${source}#${i + 1}`,
+      type: folder.type,
+      content: `## ${heading.trim()}\n\n${body}`,
+      source,
+      section: heading.trim(),
+    });
   });
-}
-
-/**
- * Parse journal files and return items for indexing
- */
-function parseJournalForIndexing(): MemoryItem[] {
-  const items: MemoryItem[] = [];
-  const journalDir = getJournalDir();
-
-  if (!existsSync(journalDir)) return items;
-
-  const files = readdirSync(journalDir).filter((f) => f.endsWith('.jsonl'));
-
-  for (const file of files) {
-    try {
-      const content = readFileSync(join(journalDir, file), 'utf-8');
-      const lines = content.trim().split('\n').filter(Boolean);
-
-      for (let i = 0; i < lines.length; i++) {
-        try {
-          const entry = JSON.parse(lines[i]);
-          items.push({
-            id: `journal-${file}-${i}`,
-            type: 'journal',
-            content: `[${entry.topic}] ${entry.content}`,
-            source: file,
-            timestamp: entry.timestamp,
-          });
-        } catch {
-          // Skip malformed lines
-        }
-      }
-    } catch {
-      // Skip unreadable files
-    }
-  }
 
   return items;
 }
 
-/**
- * Parse entity files (people, projects) for indexing
- */
-function parseEntitiesForIndexing(
-  subdir: 'people' | 'projects',
-  type: MemoryItemType,
-): MemoryItem[] {
-  const items: MemoryItem[] = [];
-  const dir = join(getEntitiesDir(), subdir);
-
-  if (!existsSync(dir)) return items;
-
-  const files = readdirSync(dir).filter((f) => f.endsWith('.md'));
-
-  for (const file of files) {
-    try {
-      const content = readFileSync(join(dir, file), 'utf-8');
-      const filename = file.replace('.md', '');
-
-      // Split by ## headers for section-level indexing
-      const sections = content.split(/^## /m);
-
-      // Preamble (before any ##)
-      if (sections[0].trim()) {
-        items.push({
-          id: `${type}-${filename}-preamble`,
-          type,
-          content: sections[0].trim(),
-          source: `${subdir}/${file}`,
-          section: 'preamble',
-        });
-      }
-
-      // Each section
-      for (let i = 1; i < sections.length; i++) {
-        const section = sections[i];
-        const firstLine = section.split('\n')[0];
-        const sectionTitle = firstLine.trim();
-        const sectionContent = section.slice(firstLine.length).trim();
-
-        if (sectionContent) {
-          items.push({
-            id: `${type}-${filename}-${i}`,
-            type,
-            content: `## ${sectionTitle}\n\n${sectionContent}`,
-            source: `${subdir}/${file}`,
-            section: sectionTitle,
-          });
-        }
-      }
-    } catch {
-      // Skip unreadable files
-    }
-  }
-
-  return items;
+async function indexAllFiles(reembed: boolean): Promise<{ itemCount: number }> {
+  const startedAt = new Date().toISOString();
+  const items = [
+    ...parseJournal(),
+    ...MEMORY_FOLDERS.flatMap((folder) =>
+      listFiles(folder.dir(), '.md').flatMap((file) => parseMemoryFile(folder, file)),
+    ),
+  ];
+  // Keep journal entries that another process logged after the files were read.
+  const isNewer = ({ timestamp }: Record<string, unknown>) =>
+    typeof timestamp === 'string' && timestamp >= startedAt;
+  await replaceItems(items, (metadata) => !isNewer(metadata), reembed);
+  return { itemCount: items.length };
 }
 
 /**
  * Rebuild the entire index from scratch
  */
-export async function rebuildIndex(): Promise<{ itemCount: number }> {
-  console.log('[Indexer] Starting full index rebuild...');
-  const startTime = Date.now();
+export function rebuildIndex(): Promise<{ itemCount: number }> {
+  return indexAllFiles(true);
+}
 
-  const allItems: MemoryItem[] = [];
-
-  // 1. Index journal entries
-  console.log('[Indexer] Parsing journal...');
-  allItems.push(...parseJournalForIndexing());
-
-  // 2. Index people
-  console.log('[Indexer] Parsing people...');
-  allItems.push(...parseEntitiesForIndexing('people', 'person'));
-
-  // 3. Index projects
-  console.log('[Indexer] Parsing projects...');
-  allItems.push(...parseEntitiesForIndexing('projects', 'project'));
-
-  // Index all items
-  console.log(`[Indexer] Indexing ${allItems.length} items...`);
-  await indexItems(allItems);
-
-  const duration = Date.now() - startTime;
-  console.log(`[Indexer] Index rebuild complete in ${duration}ms`);
-
-  return { itemCount: allItems.length };
+/**
+ * Match the index to the files on disk, embedding only text that is new.
+ * Picks up edits and deletions made while the daemon was not running.
+ */
+export function syncIndex(): Promise<{ itemCount: number }> {
+  return indexAllFiles(false);
 }
 
 /**
@@ -305,85 +274,35 @@ export async function indexJournalEntry(entry: {
   topic: string;
   content: string;
 }): Promise<void> {
-  const item: MemoryItem = {
-    id: `journal-${entry.timestamp}`,
-    type: 'journal',
-    content: `[${entry.topic}] ${entry.content}`,
-    source: 'journal',
-    timestamp: entry.timestamp,
-  };
-  await indexItem(item);
+  await indexItems([
+    {
+      id: `journal-${entry.timestamp}`,
+      type: 'journal',
+      content: `[${entry.topic}] ${entry.content}`,
+      source: 'journal',
+      timestamp: entry.timestamp,
+    },
+  ]);
 }
 
 /**
  * Get index stats
  */
 export async function getIndexStats(): Promise<{ itemCount: number }> {
-  const idx = await getIndex();
-  const items = await idx.listItems();
-  return { itemCount: items.length };
+  return { itemCount: (await (await openIndex()).listItems()).length };
 }
 
 /**
- * Index a single entity file (person or project)
- * Called by daemon when files change
+ * Match the index to one person, project or topic file, which may be deleted.
+ * Called by the daemon when files change.
  */
 export async function indexEntityFile(filePath: string): Promise<void> {
-  const filename = basename(filePath, '.md');
+  const folder = MEMORY_FOLDERS.find(({ dir }) => dir() === dirname(filePath));
+  if (!folder) throw new Error(`Not a person, project or topic file: ${filePath}`);
 
-  // Determine type from path
-  let type: MemoryItemType;
-  if (filePath.includes('/people/')) {
-    type = 'person';
-  } else if (filePath.includes('/projects/')) {
-    type = 'project';
-  } else {
-    console.error(`[Indexer] Unknown entity type for: ${filePath}`);
-    return;
-  }
-
-  try {
-    const content = readFileSync(filePath, 'utf-8');
-    const items: MemoryItem[] = [];
-    const subdir = type === 'person' ? 'people' : 'projects';
-
-    // Split by ## headers for section-level indexing
-    const sections = content.split(/^## /m);
-
-    // Preamble (before any ##)
-    if (sections[0].trim()) {
-      items.push({
-        id: `${type}-${filename}-preamble`,
-        type,
-        content: sections[0].trim(),
-        source: `${subdir}/${basename(filePath)}`,
-        section: 'preamble',
-      });
-    }
-
-    // Each section
-    for (let i = 1; i < sections.length; i++) {
-      const section = sections[i];
-      const firstLine = section.split('\n')[0];
-      const sectionTitle = firstLine.trim();
-      const sectionContent = section.slice(firstLine.length).trim();
-
-      if (sectionContent) {
-        items.push({
-          id: `${type}-${filename}-${i}`,
-          type,
-          content: `## ${sectionTitle}\n\n${sectionContent}`,
-          source: `${subdir}/${basename(filePath)}`,
-          section: sectionTitle,
-        });
-      }
-    }
-
-    await indexItems(items);
-    console.log(`[Indexer] Indexed ${items.length} sections from ${basename(filePath)}`);
-  } catch (err) {
-    console.error(`[Indexer] Failed to index ${filePath}: ${String(err)}`);
-  }
+  const file = basename(filePath);
+  const items = existsSync(filePath) ? parseMemoryFile(folder, file) : [];
+  await replaceItems(items, (metadata) => metadata.source === `${folder.source}/${file}`);
 }
 
 /**
