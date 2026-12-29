@@ -150,9 +150,10 @@
           </div>
 
           <p class="text-ink-muted text-[13px] leading-[1.6] m-0">
-            All state stays on your disk. Nothing phones home. Switch to a
-            remote embedding endpoint any time — the local model is never loaded
-            when one is configured.
+            Memory is stored and searched on your computer. The parts an agent
+            uses go to its AI model with your prompt. Switch to a remote
+            embedding endpoint any time — the local model is never loaded when
+            one is configured.
           </p>
         </div>
       </div>

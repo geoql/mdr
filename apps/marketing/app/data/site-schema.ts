@@ -11,7 +11,7 @@ export const siteJsonLd = {
       url: BASE,
       logo: `${BASE}/og-home.png`,
       description:
-        'geoql builds open-source developer tooling. MDR is a hard fork of ascorbic/macrodata that gives every AI coding agent persistent layered memory — fully local, fully offline.',
+        'geoql builds open-source developer tooling. MDR is a hard fork of ascorbic/macrodata that gives your coding agent and your browser one shared memory, stored on your computer.',
       foundingDate: '2026',
       founder: { '@id': `${BASE}/#author` },
       sameAs: [
@@ -48,7 +48,7 @@ export const siteJsonLd = {
       url: BASE,
       name: 'MDR',
       description:
-        'Persistent layered memory for your coding agent. A searchable journal, always-on state files, semantic search across every past session, a background daemon for reminders, and overnight self-maintenance — fully local, fully offline.',
+        'Your coding agent and your browser share one memory, stored on your computer. A searchable journal, notes on people and projects, search across past sessions, and scheduled reminders for OpenCode, Claude Code and the Aside browser. MIT.',
       publisher: { '@id': `${BASE}/#organization` },
       inLanguage: 'en-US',
     },
@@ -61,7 +61,7 @@ export const siteJsonLd = {
       applicationCategory: 'DeveloperApplication',
       operatingSystem: 'macOS, Linux',
       description:
-        'A hard fork of ascorbic/macrodata by Matt Kane. Persistent, self-maintaining memory and autonomous scheduling for OpenCode and Claude Code. Runs inside the agent, no new APIs, no attack surface, nothing phones home.',
+        'A hard fork of ascorbic/macrodata by Matt Kane. Persistent, self-maintaining memory and autonomous scheduling for OpenCode and Claude Code, shared with the Aside browser and other MCP clients.',
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
       author: { '@id': `${BASE}/#author` },
       publisher: { '@id': `${BASE}/#organization` },

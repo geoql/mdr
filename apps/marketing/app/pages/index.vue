@@ -5,7 +5,7 @@
   usePageSeo({
     title: 'MDR — persistent layered memory for your coding agent',
     description:
-      'A searchable journal, always-on state files, semantic search across every past session, a background daemon for reminders, and overnight self-maintenance. Fully local, fully offline, fully MIT. Hard fork of ascorbic/macrodata by Matt Kane.',
+      'Your coding agent and your browser share one memory, stored on your computer. A searchable journal, notes on people and projects, search across past sessions, and scheduled reminders for OpenCode, Claude Code and the Aside browser. MIT.',
     path: '/',
   });
 
@@ -17,12 +17,12 @@
     <SiteNav />
 
     <Hero
-      kicker="OpenCode · Claude Code · MIT"
+      kicker="OpenCode · Claude Code · Aside · MIT"
       headline-a="Memory"
       headline-b-italic="refinement"
       headline-c="for your agent."
-      lede="A searchable journal, always-on state, semantic search across every past session, a background daemon, scheduled reminders, overnight self-maintenance —"
-      lede-strong="everything your agent needs to remember"
+      lede-strong="Your coding agent and your browser share one memory, stored on your computer."
+      lede="It holds a searchable journal, notes on your people and projects, and every past session, all as plain Markdown and JSON files you can open."
       install-snippet='"plugin": ["@geoql/mdr@latest"]'
       :cta-primary="{
         label: 'Install for OpenCode',
@@ -37,6 +37,12 @@
       sub="Every session starts with context injection — identity, projects, daily focus. Every session can write back. Nothing is lost between runs, nothing phones home, nothing needs an account."
     />
 
+    <SharedMemory
+      kicker="Agent and browser"
+      title="Tell your agent. Your browser knows."
+      sub="What your coding agent learns about a project is there when you ask your browser about it. Connect the Aside browser in one of two ways, or use both."
+    />
+
     <ArchitectureDiagram
       kicker="How it fits"
       title="The plugin, the daemon, the disk."
@@ -46,7 +52,7 @@
     <InstallSection
       kicker="Get it running"
       title="One line in opencode.json."
-      sub="Restart your agent and ask it to set up Macrodata. The onboarding skill takes it from there — identity, human profile, first project, first journal entry — without touching the network."
+      sub="Restart your agent and ask it to set up Macrodata. The onboarding skill takes it from there — identity, human profile, first project, first journal entry — all saved as files on your computer."
     />
 
     <ForkCredit

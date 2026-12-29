@@ -1,4 +1,9 @@
-import type { ArchitectureEdge, ArchitectureNode, Feature } from '~/types';
+import type {
+  ArchitectureEdge,
+  ArchitectureNode,
+  Feature,
+  MemoryRoute,
+} from '~/types';
 
 export const features: readonly Feature[] = [
   {
@@ -48,6 +53,24 @@ export const features: readonly Feature[] = [
     body: 'Reminders, morning prep, distillation, and overnight dream-time reflection — through the same agent instance with the same permissions. Cron or one-shot.',
     icon: 'cron',
     pills: ['cron · one-shot'],
+  },
+] as const;
+
+export const memoryRoutes: readonly MemoryRoute[] = [
+  {
+    key: 'folder',
+    title: 'Let Aside read the notes',
+    body: 'Add your memory folder as a source. Aside searches the Markdown notes next to its own memory. Set write access to Never and it cannot edit them.',
+    value: '~/.config/macrodata',
+    where: 'In Aside: Settings > Memories > Sources > Folder.',
+  },
+  {
+    key: 'mcp',
+    title: 'Give Aside the memory tools',
+    body: 'Run mdr as an MCP server. Aside can then search the journal too, add entries to it, and set reminders. Other MCP apps can use the same command.',
+    value: 'npx -y @geoql/mdr mcp',
+    where:
+      'In Aside: Settings > Capabilities > MCPs > Add connector > Command. Needs Node 26 or newer.',
   },
 ] as const;
 

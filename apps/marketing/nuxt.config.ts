@@ -92,7 +92,7 @@ export default defineNuxtConfig({
         {
           name: 'description',
           content:
-            'A searchable journal, always-on state files, semantic search across every past session, a background daemon for reminders, and overnight self-maintenance — fully local, fully offline, fully MIT.',
+            'Your coding agent and your browser share one memory, stored on your computer. A searchable journal, notes on people and projects, search across past sessions, and scheduled reminders for OpenCode, Claude Code and the Aside browser. MIT.',
         },
         {
           name: 'theme-color',
@@ -108,7 +108,7 @@ export default defineNuxtConfig({
         {
           name: 'keywords',
           content:
-            'opencode plugin, claude code plugin, coding agent memory, macrodata, geoql, ascorbic, persistent memory, semantic search, scheduled reminders, local first, offline, mcp',
+            'opencode plugin, claude code plugin, coding agent memory, macrodata, geoql, ascorbic, persistent memory, semantic search, scheduled reminders, local first, mcp, aside browser, browser memory',
         },
       ],
       link: [

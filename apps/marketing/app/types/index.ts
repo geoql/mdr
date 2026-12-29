@@ -24,6 +24,14 @@ export interface Feature {
   readonly pills?: readonly string[];
 }
 
+export interface MemoryRoute {
+  readonly key: string;
+  readonly title: string;
+  readonly body: string;
+  readonly value: string;
+  readonly where: string;
+}
+
 export interface ArchitectureNode {
   readonly key: string;
   readonly label: string;
