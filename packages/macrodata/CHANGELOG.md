@@ -58,6 +58,13 @@ Forked from upstream at commit
 
 <!-- fork marker — everything below is the upstream ascorbic/macrodata changelog -->
 
+## [1.5.0](https://github.com/geoql/mdr/compare/v1.4.2...v1.5.0) (2026-12-29)
+
+
+### Features
+
+* search memory by exact words and find repeated facts ([#233](https://github.com/geoql/mdr/issues/233)) ([e184ed5](https://github.com/geoql/mdr/commit/e184ed5d352c39c308d5d673ddbfa73d52c5a855))
+
 ## [1.4.2](https://github.com/geoql/mdr/compare/v1.4.1...v1.4.2) (2026-12-29)
 
 
