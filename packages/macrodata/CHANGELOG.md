@@ -58,6 +58,13 @@ Forked from upstream at commit
 
 <!-- fork marker — everything below is the upstream ascorbic/macrodata changelog -->
 
+## [1.4.2](https://github.com/geoql/mdr/compare/v1.4.1...v1.4.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* run one daemon at a time and start the Claude Code plugin ([#231](https://github.com/geoql/mdr/issues/231)) ([a346897](https://github.com/geoql/mdr/commit/a34689764026b909d96390c6c7d186fcd9a1340e))
+
 ## [1.4.1](https://github.com/geoql/mdr/compare/v1.4.0...v1.4.1) (2026-12-29)
 
 
