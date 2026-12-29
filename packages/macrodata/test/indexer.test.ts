@@ -534,6 +534,17 @@ Kubernetes, Docker, CI/CD pipelines.
       expect(await indexer!.findOverlaps({ limit: 0 })).toEqual([]);
     });
 
+    test('lists the most similar pair first', async () => {
+      addEntityFile(ctx, 'projects', 'zoo', `intro\n\n${port(9000)}`);
+      await indexer!.rebuildIndex();
+      const overlaps = await indexer!.findOverlaps();
+      expect(overlaps).toHaveLength(3);
+      expect(overlaps[0].sections.map((s) => s.source)).toEqual([
+        'projects/web.md',
+        'projects/zoo.md',
+      ]);
+    });
+
     test('since keeps only pairs with a file changed after that date', async () => {
       const file = (name: string) => join(ctx.entitiesDir, 'projects', `${name}.md`);
       const old = new Date('2025-01-01');

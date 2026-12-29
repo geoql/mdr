@@ -32,5 +32,6 @@ describe('keywordScores', () => {
 
   test('a query without words scores nothing', () => {
     expect(keywordScores('?!', ['alpha', ''])).toEqual([0, 0]);
+    expect(keywordScores('alpha', ['__', 'alpha'])[0]).toBe(0);
   });
 });
