@@ -58,6 +58,13 @@ Forked from upstream at commit
 
 <!-- fork marker — everything below is the upstream ascorbic/macrodata changelog -->
 
+## [1.4.0](https://github.com/geoql/mdr/compare/v1.3.2...v1.4.0) (2026-12-29)
+
+
+### Features
+
+* add mdr mcp and make search match the memory files ([#227](https://github.com/geoql/mdr/issues/227)) ([b66f0bf](https://github.com/geoql/mdr/commit/b66f0bf4443ba3d6247e0083c998a5af2dc33537))
+
 ## [1.3.2](https://github.com/geoql/mdr/compare/v1.3.1...v1.3.2) (2026-12-27)
 
 
