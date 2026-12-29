@@ -6,6 +6,7 @@ export default defineConfig({
       'opencode/index': 'opencode/index.ts',
       'bin/macrodata-daemon': 'bin/macrodata-daemon.ts',
       'bin/index-conversations': 'bin/index-conversations.ts',
+      'bin/mdr': 'bin/mdr.ts',
       'src/index': 'src/index.ts',
       'src/daemon': 'src/daemon.ts',
     },

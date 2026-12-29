@@ -10,7 +10,6 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { snapshot } from '~/history';
 import { memoryTools } from '~~/opencode/tools';
-import { resetMemoryIndexForTests } from '~~/opencode/search';
 import { resetConversationIndexForTests } from '~~/opencode/conversations';
 
 let root: string;
@@ -30,7 +29,6 @@ beforeEach(() => {
   mkdirSync(join(root, '.index'), { recursive: true });
   prevRoot = process.env.MACRODATA_ROOT;
   process.env.MACRODATA_ROOT = root;
-  resetMemoryIndexForTests();
   resetConversationIndexForTests();
 });
 
@@ -123,7 +121,6 @@ describe('search tools', () => {
     expect(empty.message).toContain('No matches');
 
     await run('macrodata_log_journal', { topic: 'cook', content: 'carbonara with fresh eggs' });
-    resetMemoryIndexForTests();
     await run('macrodata_rebuild_memory_index');
     const hit = await json('macrodata_search_memory', {
       query: 'italian pasta',
@@ -176,7 +173,6 @@ describe('search tools', () => {
 describe('index tools', () => {
   test('rebuild_memory_index returns memory stats', async () => {
     await run('macrodata_log_journal', { topic: 't', content: 'indexed content' });
-    resetMemoryIndexForTests();
     const out = await json('macrodata_rebuild_memory_index');
     expect(out.success).toBe(true);
     expect(out.stats.memoryItems).toBeGreaterThan(0);

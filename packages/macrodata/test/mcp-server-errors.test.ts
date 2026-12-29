@@ -95,7 +95,7 @@ describe('handler error branches', () => {
   });
 
   test('conversation rebuild/update run their background success callbacks', async () => {
-    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const logSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     await call('manage_index', { target: 'conversations', action: 'rebuild' });
     await call('manage_index', { target: 'conversations', action: 'update' });
     // Let the fire-and-forget .then() callbacks flush.

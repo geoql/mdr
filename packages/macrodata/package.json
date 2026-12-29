@@ -31,6 +31,9 @@
     "url": "git+https://github.com/geoql/mdr.git",
     "directory": "packages/macrodata"
   },
+  "bin": {
+    "mdr": "dist/bin/mdr.js"
+  },
   "files": [
     "dist",
     "src",

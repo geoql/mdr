@@ -200,7 +200,7 @@ async function getEmbeddingPipeline(): Promise<FeatureExtractionPipeline> {
 
   try {
     embeddingPipeline = await pipelineLoading;
-    console.log('[Embeddings] Model loaded successfully');
+    console.error('[Embeddings] Model loaded successfully');
     return embeddingPipeline;
   } finally {
     pipelineLoading = null;
@@ -273,7 +273,7 @@ export async function embedBatch(texts: string[]): Promise<number[][]> {
  */
 export async function preloadModel(): Promise<void> {
   if (getRemoteEmbeddingConfig()) {
-    console.log('[Embeddings] Remote embedding provider configured, skipping local model load');
+    console.error('[Embeddings] Remote embedding provider configured, skipping local model load');
     return;
   }
   await getEmbeddingPipeline();

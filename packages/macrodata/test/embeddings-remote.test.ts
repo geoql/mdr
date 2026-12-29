@@ -310,7 +310,7 @@ describe('remote embedding requests', () => {
   });
 
   test('preloadModel skips the local model when a remote provider is set', async () => {
-    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const logSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     await expect(preloadModel()).resolves.toBeUndefined();
     expect(logSpy.mock.calls.map((c) => String(c[0])).join('')).toContain(
       'Remote embedding provider configured',

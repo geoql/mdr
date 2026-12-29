@@ -19,10 +19,11 @@ vi.mock('../opencode/conversations.js', () => ({
   getConversationIndexStats: async () => ({ exchangeCount: 0 }),
 }));
 
-vi.mock('../opencode/search.js', () => ({
+vi.mock('../src/indexer.js', () => ({
   searchMemory: vi.fn(),
-  rebuildMemoryIndex: async () => ({ itemCount: 0 }),
-  getMemoryIndexStats: async () => ({ itemCount: 0 }),
+  rebuildIndex: async () => ({ itemCount: 0 }),
+  getIndexStats: async () => ({ itemCount: 0 }),
+  indexJournalEntry: vi.fn(),
 }));
 
 vi.mock('../opencode/logger.js', () => ({

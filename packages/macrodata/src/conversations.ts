@@ -111,7 +111,7 @@ async function getConversationIndex(): Promise<LocalIndex> {
   convIndexPath = currentIndexPath;
 
   if (!(await convIndex.isIndexCreated())) {
-    console.log('[Conversations] Creating new conversation index...');
+    console.error('[Conversations] Creating new conversation index...');
     try {
       await convIndex.createIndex();
     } catch (err) {
@@ -353,7 +353,7 @@ function* scanConversationFiles(): Generator<{
  * Rebuild the conversation index from scratch
  */
 export async function rebuildConversationIndex(): Promise<{ exchangeCount: number }> {
-  console.log('[Conversations] Starting full index rebuild...');
+  console.error('[Conversations] Starting full index rebuild...');
   const startTime = Date.now();
 
   const allExchanges: ConversationExchange[] = [];
@@ -368,7 +368,7 @@ export async function rebuildConversationIndex(): Promise<{ exchangeCount: numbe
     };
   }
 
-  console.log(`[Conversations] Found ${allExchanges.length} exchanges`);
+  console.error(`[Conversations] Found ${allExchanges.length} exchanges`);
 
   if (allExchanges.length === 0) {
     saveIndexState(newState);
@@ -380,7 +380,7 @@ export async function rebuildConversationIndex(): Promise<{ exchangeCount: numbe
     (e) => `${e.project}${e.branch ? ` (${e.branch})` : ''}: ${e.userPrompt}`,
   );
 
-  console.log(`[Conversations] Generating embeddings...`);
+  console.error(`[Conversations] Generating embeddings...`);
   const vectors = await embedBatch(texts);
 
   const idx = await getConversationIndex();
@@ -415,7 +415,7 @@ export async function rebuildConversationIndex(): Promise<{ exchangeCount: numbe
   saveIndexState(newState);
 
   const duration = Date.now() - startTime;
-  console.log(`[Conversations] Full rebuild complete in ${duration}ms`);
+  console.error(`[Conversations] Full rebuild complete in ${duration}ms`);
 
   return { exchangeCount: allExchanges.length };
 }
@@ -428,14 +428,14 @@ export async function updateConversationIndex(): Promise<{
   filesUpdated: number;
   skipped: number;
 }> {
-  console.log('[Conversations] Starting incremental update...');
+  console.error('[Conversations] Starting incremental update...');
   const startTime = Date.now();
 
   // Mirror the OpenCode indexer: bail before touching the vector index when
   // there is no Claude history, so machines without Claude Code never create
   // an empty .index/conversations (#31).
   if (!existsSync(PROJECTS_DIR)) {
-    console.log('[Conversations] No Claude projects directory, skipping');
+    console.error('[Conversations] No Claude projects directory, skipping');
     return { exchangeCount: 0, filesUpdated: 0, skipped: 0 };
   }
 
@@ -446,7 +446,7 @@ export async function updateConversationIndex(): Promise<{
      the index, so isIndexCreated() is never false here; this full-rebuild
      fallback only guards a future change to that contract. */
   if (!(await idx.isIndexCreated())) {
-    console.log('[Conversations] No existing index, doing full rebuild');
+    console.error('[Conversations] No existing index, doing full rebuild');
     const result = await rebuildConversationIndex();
     return { exchangeCount: result.exchangeCount, filesUpdated: 0, skipped: 0 };
   }
@@ -522,7 +522,7 @@ export async function updateConversationIndex(): Promise<{
   saveIndexState(state);
 
   const duration = Date.now() - startTime;
-  console.log(
+  console.error(
     `[Conversations] Incremental update complete in ${duration}ms (${filesUpdated} files updated, ${skipped} skipped)`,
   );
 
@@ -561,7 +561,7 @@ export async function searchConversations(
   const stats = await idx.listItems();
 
   if (stats.length === 0) {
-    console.log('[Conversations] Index is empty');
+    console.error('[Conversations] Index is empty');
     return [];
   }
 

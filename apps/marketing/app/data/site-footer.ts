@@ -10,6 +10,7 @@ export const footerColumns: readonly FooterColumn[] = [
       { label: 'Semantic search', href: '/#layers', external: false },
       { label: 'Background daemon', href: '/#layers', external: false },
       { label: 'Scheduled reminders', href: '/#layers', external: false },
+      { label: 'Shared with your browser', href: '/#browser', external: false },
     ],
   },
   {

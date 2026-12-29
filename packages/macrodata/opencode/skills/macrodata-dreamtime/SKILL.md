@@ -45,7 +45,7 @@ Look across recent journals, conversations, and work:
 - Problems that keep coming back?
 - Workflows that could be smoother?
 
-Document patterns in topics/ or journal.
+Document patterns in entities/topics/ or journal.
 
 ### Knowledge Gaps
 
@@ -108,7 +108,7 @@ Update relevant files directly:
 - identity.md - role/values refinements
 - human.md - new understanding
 - workspace.md - open threads
-- topics/ - new or updated topics
+- entities/topics/ - new or updated topics
 - entities/ - project/people updates
 - journal - learnings, observations, ideas
 

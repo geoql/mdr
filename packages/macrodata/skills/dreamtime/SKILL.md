@@ -45,7 +45,7 @@ Look across recent journals, conversations, and work:
 - Problems that keep coming back?
 - Workflows that could be smoother?
 
-Document patterns in topics/ or journal.
+Document patterns in entities/topics/ or journal.
 
 ### Knowledge Gaps
 
@@ -109,7 +109,7 @@ Update relevant files directly. Detail goes to the journal/entities; state stays
 - human.md - new understanding
 - workspace.md - open threads, one line each (pointer to entity/journal for detail)
 - flags.md - anything needing the user's attention/decision/action
-- topics/ - new or updated topics
+- entities/topics/ - new or updated topics
 - entities/ - project/people updates
 - journal - learnings, observations, ideas (the full detail)
 

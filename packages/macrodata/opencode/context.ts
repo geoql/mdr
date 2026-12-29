@@ -45,7 +45,7 @@ export function initializeStateRoot(): void {
     join(stateRoot, 'entities'),
     join(stateRoot, 'entities', 'people'),
     join(stateRoot, 'entities', 'projects'),
-    join(stateRoot, 'topics'),
+    join(stateRoot, 'entities', 'topics'),
   ];
 
   for (const dir of dirs) {
