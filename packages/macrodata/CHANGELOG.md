@@ -58,6 +58,13 @@ Forked from upstream at commit
 
 <!-- fork marker — everything below is the upstream ascorbic/macrodata changelog -->
 
+## [1.5.1](https://github.com/geoql/mdr/compare/v1.5.0...v1.5.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* start in Claude Code right after an update ([#235](https://github.com/geoql/mdr/issues/235)) ([dc89373](https://github.com/geoql/mdr/commit/dc8937348152c0715ed12b2ff1d7823a19169275))
+
 ## [1.5.0](https://github.com/geoql/mdr/compare/v1.4.2...v1.5.0) (2026-12-29)
 
 
