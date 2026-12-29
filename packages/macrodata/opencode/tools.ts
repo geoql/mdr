@@ -21,6 +21,7 @@ import {
   getConversationIndexStats,
 } from './conversations.js';
 import { logger } from './logger.js';
+import { OVERLAPS_DESCRIPTION, overlapsTool } from '../src/overlaps-tool.js';
 import {
   HISTORY_DESCRIPTIONS,
   clearHistoryTool,
@@ -177,7 +178,7 @@ export const getRecentSummariesTool = tool({
 
 export const searchMemoryTool = tool({
   description:
-    'Semantic search over your history - journal, projects, people, topics. Use to find relevant context.',
+    'Search your history - journal, projects, people, topics - by meaning and by exact words, such as names, ids and versions. Use to find relevant context.',
   args: {
     query: tool.schema.string().describe('Natural language query to search for'),
     type: tool.schema
@@ -442,6 +443,25 @@ export const getRelatedTool = tool({
   },
 });
 
+export const findOverlapsTool = tool({
+  description: OVERLAPS_DESCRIPTION,
+  args: {
+    since: tool.schema.iso
+      .datetime({ offset: true })
+      .or(tool.schema.iso.date())
+      .optional()
+      .describe('Only pairs with a file changed after this ISO date'),
+    limit: tool.schema
+      .number()
+      .int()
+      .min(1)
+      .max(50)
+      .optional()
+      .describe('Pairs to list (default: 10)'),
+  },
+  execute: async (args) => overlapsTool(args),
+});
+
 // --- History Tools ---
 
 export const memoryHistoryTool = tool({
@@ -496,6 +516,7 @@ export const memoryTools = {
   macrodata_remove_reminder: removeReminderTool,
   macrodata_list_reminders: listRemindersTool,
   macrodata_get_related: getRelatedTool,
+  macrodata_find_overlaps: findOverlapsTool,
   macrodata_history: memoryHistoryTool,
   macrodata_undo: undoMemoryTool,
   macrodata_restore: restoreMemoryTool,

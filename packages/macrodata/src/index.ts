@@ -51,6 +51,7 @@ import {
   getRemindersDir,
 } from './config.js';
 import { unlinkSync } from 'fs';
+import { OVERLAPS_DESCRIPTION, overlapsTool } from './overlaps-tool.js';
 import {
   HISTORY_DESCRIPTIONS,
   clearHistoryTool,
@@ -266,7 +267,7 @@ export function createServer(): McpServer {
   // Tool: search_memory
   server.tool(
     'search_memory',
-    'Semantic search across journal entries and people, project and topic files. Returns ranked results.',
+    'Search journal entries and people, project and topic files by meaning and by exact words, such as names, ids and versions. Returns ranked results.',
     {
       query: z.string().describe('Natural language search query'),
       type: z
@@ -722,6 +723,19 @@ export function createServer(): McpServer {
       id: z.string().optional().describe('Show the diff of this change'),
     },
     async (args) => text(historyTool(args)),
+  );
+  server.tool(
+    'find_overlaps',
+    OVERLAPS_DESCRIPTION,
+    {
+      since: z.iso
+        .datetime({ offset: true })
+        .or(z.iso.date())
+        .optional()
+        .describe('Only pairs with a file changed after this ISO date'),
+      limit: z.number().int().min(1).max(50).optional().describe('Pairs to list (default: 10)'),
+    },
+    async (args) => text(await overlapsTool(args)),
   );
   server.tool('undo', HISTORY_DESCRIPTIONS.undo, {}, async () => text(undoTool()));
   server.tool(

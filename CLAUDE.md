@@ -32,7 +32,7 @@ pnpm --filter @geoql/mdr run start   # Run MCP server
 Macrodata provides persistent memory for AI coding agents. File-based, fully offline.
 
 **Source** (`packages/macrodata/`):
-- `src/index.ts` - MCP server with 11 tools (log_journal, search_memory, etc.)
+- `src/index.ts` - MCP server with 16 tools (log_journal, search_memory, etc.)
 - `src/indexer.ts` - Vectra-based vector index for semantic search
 - `src/embeddings.ts` - Transformers.js embedding generation (BGE model)
 - `bin/macrodata-daemon.ts` - Background daemon for scheduled reminders

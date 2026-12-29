@@ -11,9 +11,10 @@
 
 import { LocalFileStorage, LocalIndex } from 'vectra';
 import { basename, dirname, join } from 'path';
-import { existsSync, readFileSync, readdirSync } from 'fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'fs';
 import { rename } from 'fs/promises';
 import { embedBatch, embedQuery, preloadModel as preloadEmbeddings } from './embeddings.js';
+import { keywordScores } from './keywords.js';
 import { getEntitiesDir, getIndexDir, getJournalDir, getTopicsDir } from './config.js';
 
 // Item types for filtering
@@ -134,8 +135,21 @@ export async function indexItems(items: MemoryItem[]): Promise<void> {
   await replaceItems(items, () => false);
 }
 
+// Chosen by measuring on a real memory of 668 entries: an exact word has to
+// outweigh a similar meaning, and age only decides between near-equal entries.
+const KEYWORD_WEIGHT = 2;
+const AGE_WEIGHT = 0.05;
+const AGE_DAYS = 90;
+
+/** 0 for a new entry, towards 1 as it ages. Files hold current facts, so they do not age. */
+function age(timestamp: unknown): number {
+  const written = Date.parse(String(timestamp));
+  if (Number.isNaN(written)) return 0;
+  return 1 - Math.exp(-Math.max(0, Date.now() - written) / (AGE_DAYS * 86_400_000));
+}
+
 /**
- * Search the index
+ * Search the index by meaning and by exact words
  */
 export async function searchMemory(
   query: string,
@@ -150,25 +164,79 @@ export async function searchMemory(
   const itemCount = (await index.listItems()).length;
   if (itemCount === 0) return [];
 
-  // Rank everything when filtering, or matches below the cut would be missed.
-  const ranked = await index.queryItems(
-    await embedQuery(query),
+  const similar = await index.queryItems(await embedQuery(query), query, itemCount);
+  const keywords = keywordScores(
     query,
-    type || since ? itemCount : limit,
+    similar.map(({ item }) => item.metadata.content as string),
   );
 
-  return ranked
-    .map(({ item, score }) => ({
+  const shown = new Set<string>();
+  return similar
+    .map(({ item, score }, i) => ({
       content: item.metadata.content as string,
       source: item.metadata.source as string,
       section: item.metadata.section as string | undefined,
       timestamp: item.metadata.timestamp as string | undefined,
       type: item.metadata.type as MemoryItemType,
-      score,
+      score:
+        (score + KEYWORD_WEIGHT * keywords[i] - AGE_WEIGHT * age(item.metadata.timestamp)) /
+        (1 + KEYWORD_WEIGHT),
     }))
     .filter((result) => !type || result.type === type)
     .filter((result) => !since || !result.timestamp || result.timestamp >= since)
+    .sort((a, b) => b.score - a.score)
+    .filter(({ content }) => !shown.has(content) && shown.add(content))
     .slice(0, limit);
+}
+
+export interface Overlap {
+  similarity: number;
+  sections: Array<{ source: string; section: string; content: string }>;
+}
+
+const OVERLAP_SIMILARITY = 0.75;
+
+function changedSince(source: string, since: string): boolean {
+  const folder = MEMORY_FOLDERS.find((f) => f.source === dirname(source)) as MemoryFolder;
+  const file = join(folder.dir(), basename(source));
+  return existsSync(file) && statSync(file).mtime >= new Date(since);
+}
+
+/**
+ * Pairs of file sections that say nearly the same, most similar first. They
+ * repeat a fact or disagree about it. Journal entries are a record of their
+ * day, so they are left out. `since` keeps pairs with a file changed after it.
+ */
+export async function findOverlaps(
+  options: { since?: string; limit?: number } = {},
+): Promise<Overlap[]> {
+  const { since, limit = 10 } = options;
+  const sections = (await (await openIndex()).listItems()).filter(
+    ({ metadata }) => metadata.type !== 'journal' && metadata.section !== 'preamble',
+  );
+  const isChanged = sections.map(
+    ({ metadata }) => !since || changedSince(metadata.source as string, since),
+  );
+
+  const overlaps: Overlap[] = [];
+  sections.forEach((a, i) => {
+    for (let j = i + 1; j < sections.length; j++) {
+      if (!isChanged[i] && !isChanged[j]) continue;
+      const b = sections[j];
+      const dot = a.vector.reduce((sum, x, k) => sum + x * b.vector[k], 0);
+      const similarity = dot / (a.norm * b.norm);
+      if (similarity < OVERLAP_SIMILARITY) continue;
+      overlaps.push({
+        similarity,
+        sections: [a, b].map(({ metadata }) => ({
+          source: metadata.source as string,
+          section: metadata.section as string,
+          content: metadata.content as string,
+        })),
+      });
+    }
+  });
+  return overlaps.sort((a, b) => b.similarity - a.similarity).slice(0, limit);
 }
 
 function listFiles(dir: string, extension: string): string[] {

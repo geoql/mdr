@@ -162,6 +162,7 @@ describe('setup(ctx)', () => {
     expect([...hooks.keys()].sort()).toEqual(['compaction', 'context', 'prompt']);
     expect(tools.map((t) => t.name).sort()).toEqual([
       'macrodata_clear_history',
+      'macrodata_find_overlaps',
       'macrodata_get_memory_index_stats',
       'macrodata_get_recent_journal',
       'macrodata_get_recent_summaries',

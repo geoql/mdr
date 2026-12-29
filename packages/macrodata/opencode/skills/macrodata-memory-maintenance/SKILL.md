@@ -69,6 +69,14 @@ Look for outdated information:
 
 Remove or archive as appropriate.
 
+Repeated and conflicting facts:
+
+- Call `macrodata_find_overlaps` with `since` set to yesterday's date, so only pairs with a recently changed file are listed
+- Read both files before changing anything. Many pairs are fine: a short mention next to the full note, or two subjects that look alike
+- Same fact twice: keep it in the file it belongs to, and leave a one-line pointer in the other
+- Facts that disagree: keep the one with newer evidence (a dated note, the journal). If you cannot tell which is right, change neither and name both in the maintenance journal entry
+- Change at most 3 pairs per run. Every edit can be reversed with `macrodata_undo`
+
 ### 6. Index Maintenance
 
 Check if indexes need rebuilding:

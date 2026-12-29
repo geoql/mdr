@@ -42,13 +42,14 @@ afterEach(async () => {
 });
 
 describe('tool registration', () => {
-  test('registers all 15 tools', async () => {
+  test('registers all 16 tools', async () => {
     const { tools } = await client.listTools();
     const names = tools.map((t) => t.name).sort();
     expect(names).toEqual(
       [
         'clear_history',
         'expand_conversation',
+        'find_overlaps',
         'history',
         'restore',
         'undo',
@@ -64,6 +65,13 @@ describe('tool registration', () => {
         'search_memory',
       ].sort(),
     );
+  });
+});
+
+test('find_overlaps answers through MCP', async () => {
+  expect(JSON.parse(await call('find_overlaps', { since: '2025-01-01' }))).toEqual({
+    success: true,
+    overlaps: [],
   });
 });
 
