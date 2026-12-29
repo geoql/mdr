@@ -60,6 +60,12 @@ describe('plugin copy without a build', () => {
     expect(readFileSync(join(root, 'npx-args'), 'utf-8')).toContain(`-p @geoql/mdr@${version} `);
   });
 
+  test('asks npm when its saved version list is older than the plugin', () => {
+    fakeNpx(`[[ "$*" == *--prefer-offline* ]] && exit 1; echo "${root}/mdr.js"`);
+    const result = run(join(plugin, 'bin', 'mdr.sh'), ['mcp']);
+    expect(result.stdout).toBe('ran mcp\n');
+  });
+
   test('says so when the package cannot be downloaded', () => {
     fakeNpx('exit 1');
     const result = run(join(plugin, 'bin', 'mdr.sh'), ['mcp']);
