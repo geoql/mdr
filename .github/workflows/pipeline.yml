@@ -62,3 +62,34 @@ jobs:
       id-token: write
     uses: ./.github/workflows/coverage.yml
     secrets: inherit
+
+  # Runs here, after the checks, because GitHub blocks `pull_request_target` on
+  # public repositories. Updates to workflow files are left for a person: the
+  # workflow token may not change them.
+  automerge:
+    name: 'Merge Dependabot PR'
+    needs: [ci-node, coverage]
+    if: |
+      github.event_name == 'pull_request' &&
+      github.event.action != 'edited' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@v3.1.0
+
+      - name: Merge minor and patch updates
+        if: |
+          steps.metadata.outputs.package-ecosystem != 'github_actions' &&
+          (steps.metadata.outputs.update-type == 'version-update:semver-minor' ||
+          steps.metadata.outputs.update-type == 'version-update:semver-patch')
+        run: gh pr merge "$PR_URL" --squash --match-head-commit "$HEAD_SHA"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}

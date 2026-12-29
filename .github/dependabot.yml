@@ -34,6 +34,11 @@ updates:
       prefix: build
       prefix-development: build
       include: scope
+    groups:
+      # These packages must stay on one shared version.
+      opencode:
+        patterns:
+          - '@opencode/*'
     ignore:
       # vite-plus pins vitest exactly (vite-plus 1.8.0 → vitest 5.1.1), and
       # @vitest/coverage-v8 must equal the vitest it runs under. The root pins
