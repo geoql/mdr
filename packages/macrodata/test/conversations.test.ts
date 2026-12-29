@@ -8,11 +8,25 @@
  */
 
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, utimesSync, existsSync } from 'fs';
-import { tmpdir } from 'os';
+import {
+  mkdtempSync,
+  mkdirSync,
+  writeFileSync,
+  rmSync,
+  symlinkSync,
+  utimesSync,
+  existsSync,
+} from 'fs';
+import { tmpdir, userInfo } from 'os';
 import { join } from 'path';
 
 const fakeHome = mkdtempSync(join(tmpdir(), 'macrodata-cc-home-'));
+
+// Share the saved search model; a new home folder would download it every run.
+const modelCache = join(userInfo().homedir, '.cache', 'macrodata');
+mkdirSync(modelCache, { recursive: true });
+mkdirSync(join(fakeHome, '.cache'));
+symlinkSync(modelCache, join(fakeHome, '.cache', 'macrodata'));
 
 vi.mock('os', async (importOriginal) => {
   const actual = await importOriginal<typeof import('os')>();

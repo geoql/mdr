@@ -57,6 +57,8 @@ On OpenCode 2, mdr also adds a terminal UI: a Memory block in the sidebar, a foo
 /plugin install refiner@mdr
 ```
 
+Needs Node 26 or newer. The first session downloads the plugin's packages (about 1 GB on disk), which can take a few minutes. Memory tools are missing until that finishes. Then run `/mcp` and reconnect `macrodata`, or start a new session.
+
 ## What it does
 
 Every session starts with context injection — identity, current projects, daily focus, and recent activity — so the agent knows who you are and what you're doing before you type anything.

@@ -12,8 +12,14 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { runCli, USAGE } from '~/cli';
 
-const connect = vi.hoisted(() => vi.fn());
+const { connect, runDaemon, indexConversations } = vi.hoisted(() => ({
+  connect: vi.fn(),
+  runDaemon: vi.fn(),
+  indexConversations: vi.fn(async () => 3),
+}));
 vi.mock('../src/index.js', () => ({ main: connect }));
+vi.mock('../src/daemon.js', () => ({ runDaemon }));
+vi.mock('../bin/index-conversations.js', () => ({ main: indexConversations }));
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -21,6 +27,15 @@ describe('runCli', () => {
   test('mcp starts the memory server', async () => {
     expect(await runCli(['mcp'])).toBe(0);
     expect(connect).toHaveBeenCalledTimes(1);
+  });
+
+  test('daemon starts the daemon', async () => {
+    expect(await runCli(['daemon'])).toBe(0);
+    expect(runDaemon).toHaveBeenCalledTimes(1);
+  });
+
+  test('index-conversations returns the exit code of the indexer', async () => {
+    expect(await runCli(['index-conversations'])).toBe(3);
   });
 
   test.each([[[]], [['--help']], [['-h']]])('%j prints the usage', async (args) => {
