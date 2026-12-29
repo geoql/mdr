@@ -39,8 +39,27 @@ afterEach(() => {
 });
 
 describe('registration', () => {
-  test('exposes all 17 tools', () => {
-    expect(Object.keys(memoryTools)).toHaveLength(17);
+  test('exposes all 18 tools', () => {
+    expect(Object.keys(memoryTools)).toHaveLength(18);
+  });
+});
+
+describe('find_overlaps', () => {
+  test('lists sections that repeat each other, and reports a failure', async () => {
+    const dir = join(root, 'entities', 'projects');
+    mkdirSync(dir, { recursive: true });
+    const text =
+      '## Port\n\nThe staging API server listens on port 8443. ' + 'Ask Sam. '.repeat(90);
+    writeFileSync(join(dir, 'api.md'), text);
+    writeFileSync(join(dir, 'web.md'), text);
+    await run('macrodata_rebuild_memory_index');
+    const { overlaps } = await json('macrodata_find_overlaps');
+    expect(overlaps).toHaveLength(1);
+    expect(overlaps[0].similarity).toBe(1);
+    expect(overlaps[0].sections[0].content).toHaveLength(600);
+
+    writeFileSync(join(root, '.index', 'vectors', 'index.json'), 'not json');
+    expect((await json('macrodata_find_overlaps')).success).toBe(false);
   });
 });
 

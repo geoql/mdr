@@ -118,7 +118,7 @@ Every session starts with context injection — identity, current projects, dail
 - **Working memory (state files).** A small, always-present working set: `identity.md` (how the agent behaves), `human.md` (who you are), `today.md` (daily focus), `workspace.md` (project context), and topic files. State is a bounded working set, byte-capped per section on injection, with a `flags.md` channel that carries items to you across sessions.
 - **Journal.** Observations, decisions, and learnings get appended to a searchable, date-partitioned JSONL journal.
 - **Entities.** People, projects, and researched topics live as markdown files under `entities/`, indexed for semantic search.
-- **Semantic search.** A [Vectra](https://github.com/Stevenic/vectra) vector index over the journal, entities, and past conversations. By default embeddings are generated locally and offline with `all-MiniLM-L6-v2` (384-dim) via [`@huggingface/transformers`](https://github.com/huggingface/transformers.js). The model (about 23 MB) downloads once to `~/.cache/macrodata/models`. Embedding is optionally offloaded to a remote endpoint.
+- **Search by meaning and by exact words.** Ask in plain language, or search for a name, id or version. A [Vectra](https://github.com/Stevenic/vectra) vector index over the journal, entities, and past conversations. By default embeddings are generated locally and offline with `all-MiniLM-L6-v2` (384-dim) via [`@huggingface/transformers`](https://github.com/huggingface/transformers.js). The model (about 23 MB) downloads once to `~/.cache/macrodata/models`. Embedding is optionally offloaded to a remote endpoint.
 - **Conversation analysis.** Indexes past OpenCode and Claude Code sessions so the agent can retrieve relevant context from prior work.
 - **Scheduling & autonomy.** A background daemon (a cron runner built on [croner](https://github.com/hexagon/croner)) fires reminders, morning prep, distillation, and overnight "dream time" reflection through the same agent instance with the same permissions you already granted.
 
@@ -156,6 +156,10 @@ journal/             # date-partitioned JSONL
 reminders/           # scheduled reminder definitions
 config.json          # optional (remote embedding provider, etc.)
 ```
+
+### Repeated and conflicting facts
+
+`macrodata_find_overlaps` (`find_overlaps` in Claude Code) lists sections of your people, project and topic files that say nearly the same. The evening maintenance job checks files that changed, merges repeats, and keeps the newer fact when two disagree. When it cannot tell which is right, it changes neither and writes both in the journal.
 
 ### Undo and history
 

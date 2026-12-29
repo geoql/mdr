@@ -18,7 +18,7 @@ import {
 } from './helpers';
 import { join } from 'path';
 import { tmpdir } from 'os';
-import { writeFileSync, mkdtempSync, rmSync, mkdirSync } from 'fs';
+import { writeFileSync, mkdtempSync, rmSync, mkdirSync, utimesSync } from 'fs';
 
 // Check if embeddings are available by trying to load the pipeline
 let embeddingsAvailable = false;
@@ -480,6 +480,81 @@ Kubernetes, Docker, CI/CD pipelines.
       await indexer!.rebuildIndex();
       const results = await indexer!.searchMemory('sourdough bread', { type: 'topic', limit: 1 });
       expect(results.map((r) => r.source)).toEqual(['entities/topics/tax.md']);
+    });
+  });
+
+  describe('exact words', () => {
+    test('finds the entry that holds an exact name', async () => {
+      const day = (i: number) => new Date(2025, 0, i + 1);
+      for (let i = 0; i < 12; i++) {
+        addJournalEntry(ctx, 'git', `which commit changed the build, note ${i}`, day(i));
+      }
+      addJournalEntry(ctx, 'garden', 'tomatoes planted, see 8626b1f', day(20));
+      await indexer!.rebuildIndex();
+      const [first] = await indexer!.searchMemory('which commit is 8626b1f', { limit: 1 });
+      expect(first.content).toContain('tomatoes');
+    });
+
+    test('puts the newer of two near-equal entries first', async () => {
+      addJournalEntry(ctx, 'api', 'staging port is 8443', new Date(2024, 0, 1));
+      addJournalEntry(ctx, 'api', 'staging port is 9000', new Date());
+      await indexer!.rebuildIndex();
+      const [first] = await indexer!.searchMemory('staging port');
+      expect(first.content).toContain('9000');
+    });
+
+    test('shows the same text once', async () => {
+      addJournalEntry(ctx, 'git', 'released the parser', new Date(2025, 0, 1));
+      addJournalEntry(ctx, 'git', 'released the parser', new Date(2025, 0, 2));
+      await indexer!.rebuildIndex();
+      expect(await indexer!.searchMemory('parser')).toHaveLength(1);
+    });
+  });
+
+  describe('findOverlaps', () => {
+    const port = (n: number) => `## Port\n\nThe staging API server listens on port ${n}.`;
+
+    beforeEach(async () => {
+      addEntityFile(ctx, 'projects', 'api', `intro\n\n${port(8443)}`);
+      addEntityFile(ctx, 'projects', 'web', `intro\n\n${port(9000)}`);
+      addEntityFile(ctx, 'people', 'sam', '## Food\n\nSam likes ripe mangoes.');
+      addJournalEntry(ctx, 'api', 'The staging API server listens on port 8443.', new Date());
+      await indexer!.rebuildIndex();
+    });
+
+    test('pairs sections that say nearly the same, not journal entries or intros', async () => {
+      const overlaps = await indexer!.findOverlaps();
+      expect(overlaps).toHaveLength(1);
+      expect(overlaps[0].sections.map((s) => [s.source, s.section])).toEqual([
+        ['projects/api.md', 'Port'],
+        ['projects/web.md', 'Port'],
+      ]);
+      expect(overlaps[0].sections[1].content).toContain('9000');
+      expect(overlaps[0].similarity).toBeGreaterThan(0.75);
+      expect(await indexer!.findOverlaps({ limit: 0 })).toEqual([]);
+    });
+
+    test('lists the most similar pair first', async () => {
+      addEntityFile(ctx, 'projects', 'zoo', `intro\n\n${port(9000)}`);
+      await indexer!.rebuildIndex();
+      const overlaps = await indexer!.findOverlaps();
+      expect(overlaps).toHaveLength(3);
+      expect(overlaps[0].sections.map((s) => s.source)).toEqual([
+        'projects/web.md',
+        'projects/zoo.md',
+      ]);
+    });
+
+    test('since keeps only pairs with a file changed after that date', async () => {
+      const file = (name: string) => join(ctx.entitiesDir, 'projects', `${name}.md`);
+      const old = new Date('2025-01-01');
+      utimesSync(file('api'), old, old);
+      utimesSync(file('web'), old, old);
+      expect(await indexer!.findOverlaps({ since: '2025-06-01' })).toEqual([]);
+      utimesSync(file('web'), new Date('2025-07-01'), new Date('2025-07-01'));
+      expect(await indexer!.findOverlaps({ since: '2025-06-01' })).toHaveLength(1);
+      rmSync(file('web'));
+      expect(await indexer!.findOverlaps({ since: '2025-06-01' })).toEqual([]);
     });
   });
 
