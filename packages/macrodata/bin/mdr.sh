@@ -13,7 +13,7 @@ MDR="$ROOT/dist/bin/mdr.js"
 if [ ! -f "$MDR" ]; then
     VERSION=$(sed -n 's/^  "version": "\(.*\)",$/\1/p' "$ROOT/package.json")
     # Ask npx only for the path, so no npm process stays behind the command.
-    MDR=$(npx -y -p "@geoql/mdr@$VERSION" -c 'command -v mdr' | tail -n 1)
+    MDR=$(npx --prefer-offline -y -p "@geoql/mdr@$VERSION" -c 'command -v mdr' | tail -n 1)
     if [ -z "$MDR" ]; then
         echo "mdr: could not download @geoql/mdr@$VERSION" >&2
         exit 1

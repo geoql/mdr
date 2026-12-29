@@ -254,6 +254,7 @@ case "$1" in
         start_daemon
         signal_daemon_reload
         inject_static_context
+        is_daemon_running || echo "Macrodata is still starting. The first start downloads it, which can take a few minutes. If its tools are missing, tell the user to restart Claude Code after that."
         ;;
     prompt-submit)
         # Restart daemon if dead
